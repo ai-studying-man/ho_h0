@@ -11,3 +11,4 @@ import {copyFile} from 'node:fs/promises'
 await copyFile('node_modules/three/build/three.module.js','public/three.js')
 await copyFile('node_modules/three/examples/jsm/renderers/CSS3DRenderer.js','public/css3d.js')
 await copyFile('node_modules/three/LICENSE','public/three-license.txt')
+await copyFile('node_modules/gsap/dist/gsap.min.js','public/gsap.min.js')

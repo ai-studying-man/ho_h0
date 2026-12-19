@@ -5,46 +5,95 @@ function add(root,tag,text){
   root.append(node)
   return node
 }
-let busy=false
+let busy=false,listMode=location.hash==='#community'
+function compose(example){
+ $('hint').textContent=example?'예시 · '+example:''
+ $('error').textContent=''
+ $('editor').showModal()
+}
+function detail(p){
+ if(!p.id)return compose(p.title)
+ const root=$('content')
+ root.replaceChildren()
+ $('message').textContent=''
+ const box=add(root,'article','')
+ add(box,'small',p.nick+' · '+new Date(p.time).toLocaleString('ko-KR'))
+ add(box,'b',p.title)
+ if(p.body!==p.title)add(box,'p',p.body)
+ if(p.file){
+   const a=add(box,'a','↓ 텍스트 자료 다운로드')
+   a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(p.file)
+   a.download='playground.txt'
+ }
+ const like=add(box,'button',(p.liked?'♥':'♡')+' 공감 '+p.count)
+ like.setAttribute('aria-pressed',p.liked)
+ like.onclick=()=>load({action:'like',id:p.id})
+ add(box,'button','공유').onclick=()=>share('#post-'+p.id)
+ if(p.mine)add(box,'button','삭제').onclick=()=>confirm('이 아이디어를 삭제할까요?')&&load({action:'delete',id:p.id})
+ if(!$('sheet').open)$('sheet').showModal()
+}
+function showView(){
+ $('feed').hidden=!listMode
+ space.hidden=$('pause').hidden=listMode
+ $('cloud').setAttribute('aria-pressed',!listMode)
+ $('list').setAttribute('aria-pressed',listMode)
+ if(!listMode)resize()
+}
+function switchView(list){
+ if(list===listMode)return
+ const nodes=list?space.querySelectorAll('.bubble'):$('feed').children
+ const index=scrollY<100?0:Array.from(nodes).findIndex(n=>n.getBoundingClientRect().top>=110)
+ listMode=list
+ showView()
+ if(index>0){
+   const node=list?$('feed').children[index]:space.querySelectorAll('.bubble')[index]
+   if(node)scrollBy(0,node.getBoundingClientRect().top-130)
+ }else scrollTo(0,0)
+}
+$('list').onclick=()=>switchView(true)
+$('cloud').onclick=()=>switchView(false)
+function draw(posts){
+ items=posts.length?posts:examples.map(title=>({title}))
+ const feed=$('feed')
+ feed.replaceChildren()
+ items.forEach((p,i)=>{
+   const row=add(feed,'button','')
+   row.className='row'
+   row.style.setProperty('--t',colors[i%colors.length])
+   add(row,'i','')
+   const text=add(row,'span','')
+   add(text,'b',p.title)
+   add(text,'small',p.id?p.nick+' · ♡ '+p.count:'예시 · 내 아이디어 쓰기')
+   row.onclick=()=>detail(p)
+ })
+ showView()
+}
 async function load(data){
-  if(busy)return
-  busy=true
-  notice.textContent='불러오는 중…'
-  try{
-    const key=localStorage.hoKey ||= crypto.randomUUID()
-    const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...data})})
-    const result=await r.json()
-    if(!r.ok)throw Error(result.error||'잠시 후 다시 시도해 주세요.')
-    $('feed').replaceChildren()
-    notice.textContent=result.length||!$('top').hidden?'':'첫 아이디어를 남겨 주세요.'
-    if(!$('top').hidden){draw(result);return}
-    const detail=location.hash.startsWith('#post-')
-    if(detail&&!result.some(p=>'#post-'+p.id===location.hash))notice.textContent='게시물을 찾을 수 없습니다.'
-    if(detail)add($('feed'),'a','← 목록').href='#community'
-    for(const p of result){
-      if(detail&&location.hash!=='#post-'+p.id)continue
-      const box=add($('feed'),'article','')
-      box.className=detail?'reading':'preview'
-      const target=detail?box:add(box,'a','')
-      if(!detail)target.href='#post-'+p.id
-      add(target,'small',p.nick+' · '+new Date(p.time).toLocaleString('ko-KR'))
-      add(target,'b',p.title)
-      add(target,'p',p.body)
-      if(detail&&p.file){
-        const a=add(box,'a','↓ 텍스트 자료 다운로드')
-        a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(p.file)
-        a.download='playground.txt'
-      }
-      const like=add(box,'button',(p.liked?'♥':'♡')+' 공감 '+p.count)
-      like.setAttribute('aria-pressed',p.liked)
-      like.onclick=()=>load({action:'like',id:p.id})
-      add(box,'button','공유').onclick=()=>share('#post-'+p.id)
-      if(p.mine)add(box,'button','삭제').onclick=()=>confirm('이 글을 삭제할까요?')&&load({action:'delete',id:p.id})
-    }
-    if(data?.action==='create'){form.reset();location.hash=''}
-    if(data?.action==='delete')location.hash=''
-  }catch(e){notice.textContent=e.message}
-  finally{busy=false}
+ if(busy)return
+ busy=true
+ $('error').textContent=notice.textContent=''
+ if(!items.length)notice.textContent='불러오는 중…'
+ try{
+   const key=localStorage.hoKey ||= crypto.randomUUID()
+   const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...data})})
+   const result=await r.json()
+   if(!r.ok)throw Error(result.error||'잠시 후 다시 시도해 주세요.')
+   draw(result)
+   if(data?.action==='create'){
+     form.reset()
+     $('editor').close()
+     scrollTo(0,0)
+   }else if(data?.action==='delete')$('sheet').close()
+   else if(data?.action==='like'&&$('sheet').open)detail(result.find(p=>p.id===data.id))
+   else if(location.hash.startsWith('#post-')){
+     const p=result.find(p=>'#post-'+p.id===location.hash)
+     if(p)detail(p)
+     else notice.textContent='아이디어를 찾을 수 없습니다.'
+   }
+ }catch(e){
+   const target=$('editor').open?$('error'):$('sheet').open?$('message'):notice
+   target.textContent=e.message
+ }finally{busy=false}
 }
 form.onsubmit=async e=>{
   e.preventDefault()
@@ -61,12 +110,13 @@ async function share(hash){
  try{
    if(navigator.share)return await navigator.share({url})
    await navigator.clipboard.writeText(url)
-   notice.textContent='링크를 복사했습니다'
-   setTimeout(()=>notice.textContent='',1800)
+   const label=$('sheet').open?$('message'):notice
+   label.textContent='링크를 복사했습니다'
+   setTimeout(()=>label.textContent='',1800)
  }catch(e){if(e.name!=='AbortError')prompt('공유 링크',url)}
 }
 $('copy').onclick=()=>share('#morning')
-$('write').onclick=()=>location.hash='#write'
+$('write').onclick=()=>compose()
 import {Scene,PerspectiveCamera} from 'three'
 import {CSS3DRenderer,CSS3DObject} from '/css3d.js'
 const world=new Scene(), camera=new PerspectiveCamera(45,1,1,4000)
@@ -74,43 +124,34 @@ const renderer=new CSS3DRenderer(), space=$('space')
 space.append(renderer.domElement)
 const examples=['퇴근 후 10분 독서 모임','회의록을 할 일로 바꿔 주면?','나만의 산책 지도 만들기','신입을 위한 첫날 가이드','동네의 조용한 작업 공간 찾기','하루 한 줄 감사 일기','책 속 문장을 나누는 모임','여행 경비 자동 정리','내가 만든 도구 서로 써보기']
 const colors=['#bcdcff','#ffe6b8','#ccf1e6','#e3d8ff','#ffdbe6','#cbe9ff']
-let items=[],page=0,t=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,hold=false
-let width,height,cols,capacity,dx=0,dy=0
-function draw(posts){
- items=posts.length?posts:examples.map(title=>({title}))
- page=0
- resize()
-}
+let items=[],t=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,hold=false
+let width,height,cols,dx=0,dy=0
 function resize(){
- width=space.clientWidth;height=space.clientHeight
+ width=space.clientWidth
  if(!width||!items.length)return
  cols=width<=650?2:3
- capacity=cols*(height<450?2:3)
+ const rows=Math.ceil(items.length/cols),spacing=cols===2?165:194
+ height=rows*spacing+24
+ space.style.height=height+'px'
  renderer.setSize(width,height)
  camera.aspect=width/height
  camera.position.z=height/(2*Math.tan(Math.PI/8))
+ camera.far=camera.position.z*2
  camera.updateProjectionMatrix()
- page=0
- layout()
-}
-function layout(){
  hold=false
  for(const obj of [...world.children])world.remove(obj)
- $('next').hidden=items.length<=capacity
- const group=items.slice(page,page+capacity)
- group.forEach((p,i)=>{
-   const link=document.createElement('a')
+ items.forEach((p,i)=>{
+   const link=document.createElement('button')
    link.className='bubble'
-   link.style.setProperty('--t',colors[(page+i)%colors.length])
+   link.style.setProperty('--t',colors[i%colors.length])
    add(link,'b',p.title)
    add(link,'small',p.id?p.nick+' · ♡ '+p.count:'예시 · 내 아이디어 쓰기')
-   link.href=p.id?'#post-'+p.id:'#write'
-   link.onmouseenter=link.onfocus=()=>hold=true
-   link.onmouseleave=link.onblur=()=>hold=false
+   link.onclick=()=>detail(p)
+   link.onpointerenter=e=>{if(e.pointerType==='mouse')hold=true}
+   link.onpointerleave=()=>hold=false
    const object=new CSS3DObject(link)
-   const rows=Math.ceil(group.length/cols),row=Math.floor(i/cols)
-   const count=Math.min(cols,group.length-row*cols)
-   object.userData={x:(i%cols-(count-1)/2)*width/cols,y:((rows-1)/2-row)*height/Math.max(rows,2),seed:i*2.37}
+   const row=Math.floor(i/cols),count=Math.min(cols,items.length-row*cols)
+   object.userData={x:(i%cols-(count-1)/2)*width/cols,y:((rows-1)/2-row)*spacing,seed:i*2.37}
    world.add(object)
  })
  frame(0)
@@ -122,13 +163,13 @@ function frame(delta){
    const a=t*.65+seed
    const z=Math.sin(a*.71)*.055
    const k=1-z
-   o.position.set((x+Math.sin(a)*width*.019+dx*z*80)*k,(y+Math.cos(a*.88)*height*.026+dy*z*80)*k,z*camera.position.z)
+   o.position.set((x+Math.sin(a)*width*.012+dx*z*80)*k,(y+Math.cos(a*.88)*10+dy*z*80)*k,z*camera.position.z)
    o.rotation.set(.055*Math.sin(a),.11*Math.cos(a),.032*Math.sin(a*.7))
  }
  renderer.render(world,camera)
 }
 function tick(now){
- if(!$('top').hidden&&!paused&&!hold&&now-last>=30)frame(Math.min((now-last)/1000,.06))
+ if(!listMode&&!document.querySelector('dialog[open]')&&!paused&&!hold&&now-last>=30)frame(Math.min((now-last)/1000,.06))
  else if(now-last<30){requestAnimationFrame(tick);return}
  last=now
  requestAnimationFrame(tick)
@@ -141,20 +182,25 @@ space.onpointermove=e=>{
 }
 function pauseLabel(){$('pause').textContent=paused?'움직임 재생':'움직임 멈추기'}
 $('pause').onclick=()=>{paused=!paused;pauseLabel()}
-$('next').onclick=()=>{page=page+capacity>=items.length?0:page+capacity;layout()}
 pauseLabel()
-new ResizeObserver(resize).observe(space)
+new ResizeObserver(()=>{if(width!==space.clientWidth)resize()}).observe(space)
 requestAnimationFrame(tick)
+for(const dialog of document.querySelectorAll('dialog')){
+ dialog.querySelector('.close').onclick=()=>dialog.close()
+ dialog.onclose=()=>{
+   hold=false
+   if(location.hash)history.replaceState(null,'',location.pathname)
+ }
+ dialog.onclick=e=>{
+   const r=dialog.getBoundingClientRect()
+   if(e.target===dialog&&(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right))dialog.close()
+ }
+}
 function route(){
- const h=location.hash,detail=h.startsWith('#post-'),list=h==='#community'
- $('top').hidden=detail||list||h==='#write'||h==='#morning'
- $('listing').hidden=!list
- $('journal').hidden=h!=='#morning'
- $('editor').hidden=h!=='#write'
- $('feed').hidden=$('refresh').hidden=!list&&!detail
- notice.textContent=''
- if(list||detail||!$('top').hidden)load()
- scrollTo(0,0)
+ if(location.hash==='#morning')$('journal').showModal()
+ if(location.hash==='#write')compose()
+ if(location.hash.startsWith('#post-')&&items.length)load()
 }
 window.onhashchange=route
 route()
+load()

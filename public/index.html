@@ -13,10 +13,13 @@ i,.cover{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:48p
 i svg{width:30px;height:30px}b{font-size:16px;letter-spacing:-.35px}small{font-size:13px;display:block;color:#545b61}details p{padding:14px 20px 20px;text-align:left;line-height:1.7;font-size:14px}footer{margin-top:auto;padding-top:52px;color:#535960;font-size:13px}section>a:first-child.back{display:block;margin-bottom:15px;font-size:14px}
 .cover{height:75px;width:52px;object-fit:contain;border-radius:2px}.book{min-height:96px;padding-left:70px;padding-right:38px}dialog{border:0;border-radius:18px;padding:12px;max-width:90vw}dialog::backdrop{background:#13202a99}dialog img{max-width:75vw;max-height:65vh;display:block;clip-path:inset(3.5%)}dialog button{margin:auto;width:100%}#status{position:fixed;bottom:25px;background:#17242d;color:white;border-radius:15px;padding:10px 20px}#status:empty,[hidden]{display:none}
 @media(max-width:520px){main{padding:66px 15px 24px;width:100%;margin:0;min-height:100svh;border-radius:0}small{font-size:12px}#share{top:16px;right:16px}summary,.card{padding-right:48px}.book{padding-right:16px}}
-nav button{background:transparent}#contact{width:min(350px,94vw);padding:22px;color:#192534}#contact strong{display:block;margin:12px 0 18px;user-select:all}#contact button,#compose{display:block;background:#edf1f4;border-radius:12px;padding:10px;margin:7px auto;height:auto}#contact #copyID{background:#162539;color:white}#contact form button{background:white}</style>
+nav button{background:transparent}#contact{width:min(350px,94vw);padding:22px;color:#192534}#contact strong{display:block;margin:12px 0 18px;user-select:all}#contact button,#compose{display:block;background:#edf1f4;border-radius:12px;padding:10px;margin:7px auto;height:auto}#contact #copyID{background:#162539;color:white}#contact form button{background:white}#signature{font-size:17px;font-weight:700;letter-spacing:-.45px;margin:4px auto 0;color:#234887}
+@supports (background-clip:text){#signature{background:linear-gradient(105deg,#153678,#3152c5,#7433b7,#047780,#153678) 0% 50%/240% 100%;background-clip:text;color:transparent}}
+@media(forced-colors:active){#signature{color:CanvasText}}
+</style>
 <main><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
 <button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button>
-<h1>@ho_h0</h1><p>정연호 Jung Yeon Ho</p>
+<h1>@ho_h0</h1><p id="signature">정연호 Jung Yeon Ho</p>
 <nav aria-label="연락처">
 <a target="_blank" rel="noopener" href="https://www.instagram.com/__hoh0_/" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.7"/><circle cx="18" cy="6" r=".5"/></svg></a>
 <a target="_blank" rel="noopener" href="https://www.linkedin.com/in/yeonho-wonderboy/" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="3" style="fill:currentColor;stroke:none"/><path stroke="white" stroke-width="3" stroke-linecap="butt" d="M6 9v10M6 5v1M11 9v10m0-5c0-5.5 7-6 7 0v5"/></svg></a>
@@ -40,6 +43,17 @@ nav button{background:transparent}#contact{width:min(350px,94vw);padding:22px;co
 <footer>© 2026 Jung Yeon Ho</footer><div id="status" role="status"></div></main>
 <dialog><img src="/portrait.webp" alt="정연호"><form method="dialog"><button>닫기</button></form></dialog>
 <dialog id="contact"><p></p><strong></strong><button id="copyID">복사하기</button><div id="mailSlot"></div><form method="dialog"><button>닫기</button></form></dialog>
+<script defer src="/gsap.min.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded',()=>{
+ if(!window.gsap)return
+ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)',()=>{
+   gsap.timeline({repeat:-1,yoyo:true}).fromTo('#signature',
+   {backgroundPosition:'0% 50%',filter:'drop-shadow(0 0 2px rgba(45,99,241,.15))'},
+   {backgroundPosition:'100% 50%',filter:'drop-shadow(0 0 7px rgba(95,65,237,.48))',duration:3.6,ease:'sine.inOut'})
+ })
+})
+</script>
 <script type="module">
 const q=s=>document.querySelector(s)
 for(const img of document.querySelectorAll('[data-book]')){
