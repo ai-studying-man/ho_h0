@@ -47,7 +47,7 @@ function route(){
   const sections=[...document.querySelectorAll('section')]
   const current=sections.find(s=>'#'+s.id===location.hash)||sections[0]
   for(const section of sections)section.hidden=section!==current
-  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.hash==='#'+current.id)
+  for(const a of document.querySelectorAll('nav a'))a.hash==='#'+current.id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')
   if(current.id==='playground')load()
   window.scrollTo(0,0)
 }

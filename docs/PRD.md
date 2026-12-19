@@ -11,3 +11,8 @@
 ## 운영 및 검수
 GitHub main → Vercel, 희망 주소 yeonho.vercel.app. 정적 프로필과 서버 함수, 비공개 Blob을 분리한다. 저장소 미연결 시 게시 성공으로 표시하지 않는다. 비공개 업무 자료 및 개인정보 게시를 금지한다.
 모바일 360px 가로 넘침, 키보드 접근, 카드 전환, 외부 링크 3개, 동시 수정 충돌 및 다른 기기 조회를 확인한다. 초안은 소규모 운영용이다. 로그인, 신고·검토 대기열, 이미지·PDF 검증과 페이지 분할은 다음 단계로 둔다.
+
+## 배포 기록
+- Vercel Hobby / yeonho / main. 자동 발급 주소 https://yeonho-nine.vercel.app 사용. yeonho.vercel.app은 다른 팀에 할당됨.
+- 서울 리전 private Blob yeonho-playground 연결. 서버 환경변수 BLOB_READ_WRITE_TOKEN은 공개 코드에 저장하지 않는다.
+- 브라우저별 임의 키로 공감 및 삭제 권한을 구분한다. 브라우저 데이터 삭제 시 작성자 권한도 사라진다. 15초 등록 간격, 글 200건 또는 JSON 2MB 한도. 운영자 기능 도입 전에는 소규모로 운영한다.
