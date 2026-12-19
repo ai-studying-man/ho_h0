@@ -1,27 +1,66 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>정연호 · HO_H0</title>
-<meta name="description" content="방위사업 PM 정연호의 AI 프로젝트와 공저, 함께 자료를 나누는 Playground">
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정연호 Jung Yeon Ho · @ho_h0</title>
+<meta property="og:image" content="https://yeonhojung.vercel.app/portrait.webp"><meta name="description" content="정연호의 프로젝트, 출판 도서, 그리고 생각을 나누는 Playground">
 <style>
-*{box-sizing:border-box}body{margin:auto;background:#f6f7fb;color:#152037;font:16px/1.6 Arial,'Malgun Gothic',sans-serif;word-break:keep-all}main{width:min(660px,92%);margin:40px auto}header{text-align:center}svg{display:block;margin:auto}h1{font-size:32px;letter-spacing:-1.6px;margin:10px 0 0}small,footer,p{color:#596880}p{margin:3px 0;font-size:15px}nav{display:flex;justify-content:center;gap:4px;margin:30px auto 20px;border-bottom:1px solid #dce2ed}a,button,summary{cursor:pointer;color:inherit;text-decoration:none;font:inherit;font-weight:bold}nav a{padding:12px 14px;color:#65718a;border-bottom:3px solid transparent}nav [aria-current]{color:#235ae6;border-color:currentColor}article,details,.card,form{display:block;background:white;border:1px solid #e3e7f0;border-radius:21px;margin:14px 0;padding:22px;box-shadow:0 5px 15px #1f365006;transition:.2s}
-summary,.card{display:flex;align-items:center;gap:18px;list-style:none}summary::-webkit-details-marker{display:none}.card:hover,details:hover{transform:translateY(-2px);border-color:#a9bffb}i{width:62px;height:62px;flex:none;display:grid;place-items:center;border-radius:18px;background:var(--bg,#e7efff);color:var(--fg,#2460dc);font-style:normal;font-size:28px}b{font-size:19px;display:block;letter-spacing:-.4px}span small{display:block;font-size:14px;font-weight:400}em{margin-left:auto;font:24px Arial;color:#54709a}details[open] em{transform:rotate(45deg)}details p{border-top:1px solid #edf0f5;padding-top:16px;margin-top:16px}
-footer{text-align:center;font-size:12px;margin-top:35px}button,input,textarea{border-radius:12px;padding:11px 15px;background:white;border:1px solid #dae0eb;font:inherit}input,textarea{display:block;width:100%;margin:10px 0}button:hover,button[aria-pressed=true]{color:#245ad5;background:#eaf0ff}.blue{background:#235ae6;color:white}article{overflow-wrap:anywhere}article p{white-space:pre-wrap;margin:14px 0}article a{display:block;color:#235ae6;margin:12px 0}button+button{margin-left:10px}section{animation:rise .28s ease}@keyframes rise{from{opacity:0;transform:translateY(6px)}}[hidden]{display:none!important}@media(max-width:520px){main{margin:24px auto}nav a{padding:12px 7px;font-size:13px}.card,details,article,form{padding:15px}.card,summary{gap:11px}i{width:46px;height:49px;border-radius:14px}span small{font-size:13px}b{font-size:17px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}body{margin:0;background:#9fa7b1;color:#161b20;font:16px/1.44 -apple-system,BlinkMacSystemFont,Arial,'Malgun Gothic',sans-serif;text-align:center;word-break:keep-all}
+main{position:relative;width:min(580px,96%);margin:13px auto 0;min-height:calc(100svh - 13px);background:#dce4e3;border-radius:28px 28px 0 0;padding:clamp(54px,10vh,96px) 28px 26px;display:flex;flex-direction:column;align-items:center}
+a,button,summary{color:inherit;text-decoration:none;cursor:pointer;font:inherit}button{border:none;background:#ffffff90;border-radius:13px;padding:0;width:42px;height:42px;display:grid;place-items:center}
+#share{position:absolute;right:23px;top:22px}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#photo{border-radius:50%;width:98px;height:98px;overflow:hidden}#photo img{width:100%;height:100%;object-fit:cover;object-position:50% 33%;transform:scale(1.1)}
+h1{font-size:22px;margin:15px 0 1px;letter-spacing:-.8px}p{margin:0;color:#50595e;font-size:15px}nav{display:flex;margin:10px auto 29px;gap:5px}nav a{display:grid;place-items:center;width:42px;height:42px;border-radius:12px}nav a:hover,button:hover{background:white}
+section{width:100%}.card,details{display:block;background:white;border-radius:16px;margin-bottom:14px;transition:transform .2s}.card:hover,details:hover{transform:translateY(-2px)}summary,.card{position:relative;display:grid;align-content:center;min-height:65px;padding:9px 62px;list-style:none}summary::-webkit-details-marker{display:none}
+i,.cover{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:10px;display:grid;place-items:center;overflow:hidden;font:700 22px Arial;color:white;background:#2369ce}
+i svg{width:30px;height:30px}b{font-size:16px;letter-spacing:-.35px}small{font-size:13px;display:block;color:#545b61}details p{padding:14px 20px 20px;text-align:left;line-height:1.7;font-size:14px}footer{margin-top:auto;padding-top:52px;color:#535960;font-size:13px}section>a:first-child.back{display:block;margin-bottom:15px;font-size:14px}
+.cover{height:75px;width:52px;object-fit:contain;border-radius:2px}.book{min-height:96px;padding-left:70px;padding-right:38px}dialog{border:0;border-radius:18px;padding:12px;max-width:90vw}dialog::backdrop{background:#13202a99}dialog img{max-width:75vw;max-height:65vh;display:block;clip-path:inset(3.5%)}dialog button{margin:auto;width:100%}#status{position:fixed;bottom:25px;background:#17242d;color:white;border-radius:15px;padding:10px 20px}#status:empty,[hidden]{display:none}
+@media(max-width:520px){main{padding:66px 15px 24px;width:100%;margin:0;min-height:100svh;border-radius:0}small{font-size:12px}#share{top:16px;right:16px}summary,.card{padding-right:48px}.book{padding-right:16px}}
 </style>
-<main><header>
-<svg width="106" height="106" viewBox="0 0 106 106" aria-label="HO 모노그램" role="img"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#588cff"/><stop offset="1" stop-color="#143cd9"/></linearGradient></defs><circle cx="53" cy="53" r="52" fill="url(#g)"/><g fill="none" stroke="white" stroke-width="9" transform="rotate(-9 53 53)"><path d="M20 33v40m23-40v40M20 53h23"/><ellipse cx="71" cy="53" rx="15" ry="17"/></g><path d="M81 10l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#d6ff83"/></svg>
-<h1>정연호</h1><small>Jung Yeon Ho　·　@ho_h0</small>
-<p style="margin-top:13px;color:#14244a;font-weight:bold;font-size:18px">일단 그냥 하는 사람.</p>
-<p>육군 장교이자 방위사업 PM으로 일하며<br>반복되는 일을 줄여 주는 AI 도구를 만듭니다.</p></header>
-<nav><a href="#projects">Projects</a><a href="#books">Books &amp; Writing</a><a href="#playground">Playground</a></nav>
-<section id="projects">
-<a class="card" target="_blank" rel="noopener" href="https://t.me/dapa_news"><i><svg width="32" height="32" viewBox="0 0 32 32"><path fill="currentColor" d="M2 14L29 3 23 29 14 21 9 25 10 18 23 9 8 17Z"/></svg></i><span><b>DAPA NEWS</b><small>매일 아침 6시 30분, 텔레그램으로 받는 방위사업 뉴스</small></span><em>↗</em></a>
-<details><summary><i style="--bg:#eeeaff;--fg:#7049da">§</i><span><b>DAPA LAW</b><small>질문으로 찾는 방위사업 법령과 근거 조문</small></span><em>+</em></summary><p>“시험평가 절차는 어느 규정에 있을까?”처럼 묻습니다. 질문에서 검색어를 뽑아 국가법령정보센터의 공개 자료를 조회하고, 법률과 하위 규정을 구분해 조문과 출처를 함께 보여줍니다.</p></details>
-<details><summary><i style="--bg:#ddf7ef;--fg:#078769">✓</i><span><b>DAPA START</b><small>신규 직원의 첫 출근을 돕는 행정 체크리스트</small></span><em>+</em></summary><p>공무원증 발급부터 업무 시스템 사용 신청까지 첫 출근에 필요한 일을 한곳에 모았습니다. 진행 중인 항목을 먼저 확인하고, 완료한 일은 저장해 다음 날 이어서 볼 수 있는 온보딩 도구 시안입니다.</p></details>
+<main><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
+<button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button>
+<h1>@ho_h0</h1><p>정연호 Jung Yeon Ho</p>
+<nav aria-label="연락처">
+<a target="_blank" rel="noopener" href="https://www.instagram.com/__hoh0_/" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.7"/><circle cx="18" cy="6" r=".5"/></svg></a>
+<a target="_blank" rel="noopener" href="https://www.linkedin.com/in/yeonho-wonderboy/" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="3" style="fill:currentColor;stroke:none"/><path stroke="white" stroke-width="3" stroke-linecap="butt" d="M6 9v10M6 5v1M11 9v10m0-5c0-5.5 7-6 7 0v5"/></svg></a>
+<a target="_blank" rel="noopener" href="https://search.naver.com/search.naver?where=nexearch&amp;sm=tab_etc&amp;mra=bjky&amp;pkid=1&amp;os=37224057&amp;qvt=0&amp;query=%EC%A0%95%EC%97%B0%ED%98%B8" aria-label="네이버 인물정보"><svg viewBox="0 0 24 24"><path style="fill:currentColor;stroke:none" d="M2 2h7l6 10V2h7v20h-7L9 12v10H2z"/></svg></a>
+<a href="mailto:dusgh4847@naver.com" aria-label="이메일"><svg viewBox="0 0 24 24"><rect x="1.5" y="4" width="21" height="16" rx="3"/><path d="M3 6l9 7 9-7"/></svg></a>
+</nav>
+<section id="home">
+<a class="card" href="#projects"><i style="background:#162539"><svg viewBox="0 0 32 32"><path d="M2 22q14-18 28 0M7 26q9-12 18 0M2 15q14-16 28 0" stroke="#82d6ff"/><circle cx="16" cy="27" r="2" fill="white"/></svg></i><b>Projects</b><small>AI · 자동화 · 개인 프로젝트</small></a>
+<a class="card" href="#books"><i style="background:#f3ede1"><img width="34" data-book="9791124130087" alt=""></i><b>Books &amp; Writing</b><small>출판 · 독서 · 글쓰기</small></a>
+<a class="card" href="/playground/"><i style="background:#f8c966;color:#222"><svg viewBox="0 0 32 32"><path d="M6 4h20v24H6zM11 4v24M15 11h7m-7 4h5"/></svg></i><b>Playground</b><small>생각 · 기록 · 커뮤니티</small></a>
 </section>
-<section id="books" hidden>
-<a class="card" href="https://product.kyobobook.co.kr/detail/S000219212927" target="_blank" rel="noopener"><i style="background:#243a36;color:#ffe4a3;border-radius:4px">Ⅱ</i><span><b>직업군인 되기 전 알았더라면 좋았을 것들</b><small>정연호 외 공저 · 교보문고에서 보기</small></span><em>↗</em></a>
-<a class="card" href="https://product.kyobobook.co.kr/detail/S000216645171" target="_blank" rel="noopener"><i style="background:#334ea2;color:white;border-radius:4px">Ⅰ</i><span><b>군인 월급으로 재테크 성공한 11명의 이야기</b><small>정연호 외 공저 · 교보문고에서 보기</small></span><em>↗</em></a></section>
-<section id="playground" hidden><b>함께 쓰는 게시판</b><p>직접 만든 자료나 업무에 도움이 된 팁을 나눠 주세요.</p>
-<details id="editor"><summary>새 글 쓰기<em>+</em></summary><form id="post"><small>누구나 읽을 수 있어요. 개인정보와 비공개 업무 자료는 올리지 마세요. 삭제는 작성한 브라우저에서 가능합니다.</small>
-<input name="nick" placeholder="닉네임" aria-label="닉네임" required maxlength="20"><input name="title" required maxlength="80" placeholder="제목" aria-label="제목"><textarea name="body" required maxlength="1600" rows="5" placeholder="내용" aria-label="내용"></textarea><label>자료 첨부 · UTF-8 TXT, 최대 16KB<input type="file" accept=".txt" id="file"></label><button class="blue">게시하기</button></form></details>
-<div id="notice" role="status"></div><div id="feed"></div><button id="refresh">새로고침</button></section>
-<footer>© Jung Yeon Ho　·　개인 프로젝트와 기록</footer></main>
-<script type="module" src="/board.js"></script></html>
+<section id="projects" hidden><a class="back" href="#">← 프로필로 돌아가기</a>
+<a class="card" target="_blank" rel="noopener" href="https://t.me/dapa_news"><i><svg width="32" height="32" viewBox="0 0 32 32"><path fill="currentColor" d="M2 14L29 3 23 29 14 21 9 25 10 18 23 9 8 17Z"/></svg></i><span><b>DAPA NEWS</b><small>매일 아침 6시 30분, 텔레그램으로 받는 방위사업 뉴스</small></span></a>
+<details><summary><i style="background:#7561c7">§</i><span><b>DAPA LAW</b><small>질문으로 찾는 방위사업 법령과 근거 조문</small></span></summary><p>“시험평가 절차는 어느 규정에 있을까?”처럼 묻습니다. 질문에서 검색어를 뽑아 국가법령정보센터의 공개 자료를 조회하고, 법률과 하위 규정을 구분해 조문과 출처를 함께 보여줍니다.</p></details>
+<details><summary><i style="background:#238473">✓</i><span><b>DAPA START</b><small>신규 직원의 첫 출근을 돕는 행정 체크리스트</small></span></summary><p>공무원증 발급부터 업무 시스템 사용 신청까지 첫 출근에 필요한 일을 한곳에 모았습니다. 진행 중인 항목을 먼저 확인하고, 완료한 일은 저장해 다음 날 이어서 볼 수 있는 온보딩 도구 시안입니다.</p></details>
+</section>
+<section id="books" hidden><a class="back" href="#">← 프로필로 돌아가기</a>
+<a class="card book" href="https://product.kyobobook.co.kr/detail/S000219212927" target="_blank" rel="noopener"><img class="cover" alt="" data-book="9791124130087"><span><b>직업군인 되기 전 알았더라면 좋았을 것들</b><small>정연호 외 공저 · 교보문고에서 보기</small></span></a>
+<a class="card book" href="https://product.kyobobook.co.kr/detail/S000216645171" target="_blank" rel="noopener"><img class="cover" alt="" data-book="9791199161108"><span><b>군인 월급으로 재테크 성공한 11명의 이야기</b><small>정연호 외 공저 · 교보문고에서 보기</small></span></a></section>
+<footer>© 2026 Jung Yeon Ho</footer><div id="status" role="status"></div></main>
+<dialog><img src="/portrait.webp" alt="정연호"><form method="dialog"><button>닫기</button></form></dialog>
+<script type="module">
+const q=s=>document.querySelector(s)
+for(const img of document.querySelectorAll('[data-book]')){
+ const name=img.dataset.book+'.jpg'
+ img.onerror=()=>{img.onerror=null;img.src='https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/'+name}
+ img.src='/'+name
+}
+q('#photo').onclick=()=>q('dialog').showModal()
+q('#share').onclick=async()=>{
+ const url='https://yeonhojung.vercel.app/'+location.hash
+ try{
+ if(navigator.share)return await navigator.share({title:document.title,url})
+ await navigator.clipboard.writeText(url)
+ q('#status').textContent='링크를 복사했습니다'
+ setTimeout(()=>q('#status').textContent='',2000)
+ }catch(e){if(e.name!=='AbortError')prompt('공유 링크',url)}
+}
+function render(){
+ if(location.hash==='#playground')return location.replace('/playground/')
+ const id=['#projects','#books'].includes(location.hash)?location.hash.slice(1):'home'
+ for(const s of document.querySelectorAll('section'))s.hidden=s.id!==id
+ scrollTo(0,0)
+}
+onhashchange=render
+render()
+</script></html>

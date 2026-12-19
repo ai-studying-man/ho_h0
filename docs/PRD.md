@@ -16,3 +16,12 @@ GitHub main → Vercel, 희망 주소 yeonho.vercel.app. 정적 프로필과 서
 - Vercel Hobby / yeonho / main. 자동 발급 주소 https://yeonho-nine.vercel.app 사용. yeonho.vercel.app은 다른 팀에 할당됨.
 - 서울 리전 private Blob yeonho-playground 연결. 서버 환경변수 BLOB_READ_WRITE_TOKEN은 공개 코드에 저장하지 않는다.
 - 브라우저별 임의 키로 공감 및 삭제 권한을 구분한다. 브라우저 데이터 삭제 시 작성자 권한도 사라진다. 15초 등록 간격, 글 200건 또는 JSON 2MB 한도. 운영자 기능 도입 전에는 소규모로 운영한다.
+
+## v0.2 · 프로필 및 Playground
+- [x] yeonhojung.vercel.app 연결. 기존 도메인 유지
+- [x] 원형 사진, Instagram, LinkedIn, 네이버, 이메일, 공유 버튼
+- [x] 580px 중앙 패널과 세로형 카드 세 개, 교보문고 표지 빌드 시 저장
+- [x] /playground/ 독립 화면, 작성자 글과 커뮤니티 구분, 게시물별 공유 링크
+- [ ] 관리자용 글 편집기, 계정 로그인, 댓글 및 신고
+- [ ] QR 다운로드 및 검색 노출 설정
+기존 게시판 저장소는 그대로 사용한다. 작성자용 글은 정적 콘텐츠로 관리한다.
