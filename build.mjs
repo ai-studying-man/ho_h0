@@ -7,3 +7,7 @@ await Promise.all(['9791124130087','9791199161108'].map(async isbn=>{
  await writeFile('public/'+isbn+'.jpg',new Uint8Array(await r.arrayBuffer()))
  }catch{console.warn('Using publisher CDN for',isbn)}
 }))
+import {copyFile} from 'node:fs/promises'
+await copyFile('node_modules/three/build/three.module.js','public/three.js')
+await copyFile('node_modules/three/examples/jsm/renderers/CSS3DRenderer.js','public/css3d.js')
+await copyFile('node_modules/three/LICENSE','public/three-license.txt')
