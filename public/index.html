@@ -39,7 +39,7 @@ nav button{background:transparent}#contact{width:min(350px,94vw);padding:22px;co
 <a class="card book" href="https://product.kyobobook.co.kr/detail/S000216645171" target="_blank" rel="noopener"><img class="cover" alt="" data-book="9791199161108"><span><b>군인 월급으로 재테크 성공한 11명의 이야기</b><small>정연호 외 공저 · 교보문고에서 보기</small></span></a></section>
 <footer>© 2026 Jung Yeon Ho</footer><div id="status" role="status"></div></main>
 <dialog><img src="/portrait.webp" alt="정연호"><form method="dialog"><button>닫기</button></form></dialog>
-<dialog id="contact"><p></p><strong></strong><button id="copyID">복사하기</button><a id="compose" href="mailto:wjddusgh4847@gmail.com">메일 앱에서 작성</a><form method="dialog"><button>닫기</button></form></dialog>
+<dialog id="contact"><p></p><strong></strong><button id="copyID">복사하기</button><div id="mailSlot"></div><form method="dialog"><button>닫기</button></form></dialog>
 <script type="module">
 const q=s=>document.querySelector(s)
 for(const img of document.querySelectorAll('[data-book]')){
@@ -51,7 +51,15 @@ function contact(mail){
  const value=mail?'wjddusgh4847@gmail.com':'dusgh4847'
  q('#contact p').textContent=mail?'이메일 주소':'카카오톡 ID로 친구 추가'
  q('#contact strong').textContent=value
- q('#compose').hidden=!mail
+ const slot=q('#mailSlot')
+ slot.replaceChildren()
+ if(mail){
+  const link=document.createElement('a')
+  link.id='compose'
+  link.href='mailto:'+value
+  link.textContent='메일 앱에서 작성'
+  slot.append(link)
+ }
  const copy=q('#copyID')
  copy.textContent=mail?'이메일 주소 복사':'카카오톡 ID 복사'
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(value);copy.textContent='복사했습니다 ✓'}catch{prompt('복사할 내용',value)}}
