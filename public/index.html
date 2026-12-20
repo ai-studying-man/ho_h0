@@ -140,9 +140,9 @@ main{padding-top:max(78px,clamp(54px,10vh,96px))}
 #bioOpen{background:#ffed94;color:#473b23;font-size:19px;letter-spacing:.055em;padding-left:.055em}
 #bioOpen:after{border-right-color:#ffed94}
 #bio,#bio button{font-family:inherit;font-weight:400;color:#545b61}
-#bio h2{font-size:20px;font-weight:400;letter-spacing:-.025em}
+#bio h2{font-size:22px;font-weight:700;color:#24323e;letter-spacing:-.025em}
 #bio header button{font-size:15px}
-#bio .bio-line{font-size:clamp(12px,3.85cqw,15px);letter-spacing:-.035em;gap:1.3cqw;padding-inline:1.2cqw}
+#bio .bio-line{font-size:var(--bio-size,clamp(13px,4.5cqw,17px));letter-spacing:-.04em;gap:1.2cqw;padding-inline:.7cqw}
 #thesisToggle svg{margin-left:auto;width:17px;height:17px;transition:transform .2s}
 #thesisToggle[aria-expanded=true] svg{transform:rotate(180deg)}
 #bio #thesis{padding-left:4cqw;border-left:2px solid #cce5df;margin-left:2.5cqw}
@@ -348,6 +348,17 @@ render()
  function showPaper(open){paper.hidden=!open;paperButton.setAttribute('aria-expanded',String(open))}
  paperButton.onclick=()=>showPaper(paper.hidden)
  toggle.onclick=()=>expand(career.hidden)
- document.getElementById('bioOpen').onclick=()=>{expand(false);showPaper(false);bio.showModal();bio.scrollTop=0}
+ const lines=[...bio.querySelectorAll(':scope > .bio-line')]
+ function fitBio(){
+   if(!bio.open)return
+   const max=Math.min(17,Math.ceil(lines[0].clientWidth*.052))
+   for(let size=max;size>=11;size-=.25){
+     bio.style.setProperty('--bio-size',size+'px')
+     if(lines.every(line=>line.offsetHeight<=49 && line.scrollWidth<=line.clientWidth))break
+   }
+ }
+ new ResizeObserver(fitBio).observe(bio.querySelector('header'))
+ document.fonts.ready.then(fitBio)
+ document.getElementById('bioOpen').onclick=()=>{expand(false);showPaper(false);bio.showModal();fitBio();bio.scrollTop=0}
 })()
 </script></html>
