@@ -60,13 +60,16 @@ details .project-link{position:relative;isolation:isolate;display:flex;align-ite
 #lawGuide{width:min(500px,94vw);max-width:94vw;max-height:92dvh;padding:18px;color:#162e32;text-align:left}
 #lawGuide header,#lawGuide footer{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0;margin:0}
 #lawGuide button{width:auto;padding:0 12px;margin:0;background:#e5f4f0;color:#174d43;font-size:13px}
-#lawGuide figure{position:relative;aspect-ratio:691/745;width:min(100%,40dvh,436px);overflow:hidden;margin:12px auto 6px;border-radius:12px;background:#f1f6f5}
-#lawGuide img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;clip-path:none;opacity:0;transition:opacity .4s}
-#lawGuide img.active{opacity:1}
-#lawGuide figcaption{position:absolute;bottom:0;left:0;background:#153b39ed;color:white;border-radius:0 10px 0 0;font-size:12px;padding:5px 10px}
-#lawGuide ol{padding:0 0 0 22px;margin:14px 0 4px;font-size:14px;line-height:1.65;word-break:keep-all}
-#lawGuide li::marker{color:#21786c;font-weight:bold}
-@media(prefers-reduced-motion:reduce){#lawGuide img{transition:none}}
+#lawGuide figure{margin:10px 0}
+#lawGuide .stage{position:relative;height:min(44dvh,94vw,460px);background:#f1f6f5;border-radius:12px;overflow:hidden}
+#lawGuide .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;transition:opacity .4s}
+#lawGuide .active{opacity:1}
+#lawGuide img{width:100%;height:100%;max-height:none;max-width:none;clip-path:none}
+#lawGuide .spot{position:absolute;border:2px solid #008673;border-radius:9px;box-shadow:0 0 0 2px white,0 0 0 5px #00aa9040;background:#25d8ad14}
+#lawGuide figcaption{margin-top:10px;min-height:4.6em;font-size:14px;line-height:1.5;word-break:keep-all}
+#lawGuide figcaption b{display:block;color:#126356}
+#lawGuide .tip{margin-top:12px;padding:10px 12px;background:#e2f6ef;border-radius:12px;font-size:14px;color:#15483f;word-break:keep-all}
+@media(prefers-reduced-motion:reduce){#lawGuide .frame{transition:none}}
 </style>
 <main><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
 <button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button>
@@ -165,26 +168,45 @@ onhashchange=render
 render()
 </script><dialog id="lawGuide" aria-labelledby="lawHeading">
 <header><b id="lawHeading">DAPA LAW 사용방법</b><form method="dialog"><button autofocus>닫기</button></form></header>
-<figure><figcaption></figcaption></figure>
+<figure><div class="stage"></div><figcaption></figcaption></figure>
 <footer><button type="button">이전</button><button type="button">일시정지</button><button type="button">다음</button></footer>
-<ol><li>ChatGPT 접속 (무료 계정 가능)</li><li>좌측 탭에서 ‘플러그인’ 클릭</li><li>‘방위사업 법령 도우미’ 검색 후 ‘채팅에서 사용해 보기’ 선택</li></ol></dialog>
+<p class="tip"><strong>질문 전 필수</strong>　채팅창의 <strong>＋</strong>를 누르거나 <strong>@</strong>를 입력해 ‘방위사업 법령 도우미’를 먼저 선택하세요.</p></dialog>
 <script>
 (()=>{
  const dialog=document.getElementById('lawGuide'), caption=dialog.querySelector('figcaption')
  const [prev,toggle,next]=dialog.querySelectorAll('footer button')
- const source='/law-guide.webp'
- const slides=[[source,'플러그인 상세 화면',1,'center'],[source,'채팅에서 사용해 보기',2.3,'right top'],[source,'질문 예시',1.24,'center 22%']]
- const images=slides.map(([src,alt,scale,origin])=>{
-  const img=new Image()
-  img.alt=alt; img.dataset.url=src
-  img.style.transform='scale('+scale+')';img.style.transformOrigin=origin
-  caption.before(img);return img
+ const stage=dialog.querySelector('.stage')
+ const slides=[
+ [1342,'플러그인 열기','ChatGPT 왼쪽 메뉴에서 ‘플러그인’을 누르세요. 무료 계정도 가능합니다.',[[6,88,32,9]]],
+ [1381,'방위사업 검색','‘방위사업’만 입력해도 됩니다. 검색 결과에서 ‘방위사업 법령 도우미’를 선택하세요.',[[14,88,21,7],[20,3,42,8]]],
+ [709,'플러그인 설치','상세 화면 아래의 ‘플러그인 설치’를 누르세요.',[[6,85,88,9.5]]],
+ [1365,'도우미 호출 후 질문','입력창에 도우미 이름이 보이면 질문하세요. 예를 들어 “시험평가 절차의 근거 조문을 찾아줘.”',[[4,86,12,9],[17,86,45,9]]]
+ ]
+ const frames=slides.map(([width,title,body,boxes],i)=>{
+  const frame=document.createElement('div'),img=new Image()
+  frame.className='frame';img.alt=title;img.dataset.url='/law-step-'+(i+1)+'.webp'
+  frame.append(img)
+  for(const [x,y,w,h] of boxes){
+   const spot=document.createElement('span')
+   spot.className='spot';spot.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%'
+   frame.append(spot)
+  }
+  stage.append(frame);return frame
  })
+ function fit(){
+  frames.forEach((frame,i)=>{
+   const ratio=slides[i][0]/1536
+   const height=Math.min(stage.clientHeight,stage.clientWidth/ratio)
+   frame.style.height=height+'px';frame.style.width=height*ratio+'px'
+  })
+ }
+ new ResizeObserver(fit).observe(stage)
+ const images=frames.map(f=>f.firstChild)
  let index=0,timer,playing=false
  function show(n){
   index=(n+slides.length)%slides.length
-  images.forEach((img,i)=>img.classList.toggle('active',i===index))
-  caption.textContent=(index+1)+' / '+slides.length+' · '+slides[index][1]
+  frames.forEach((img,i)=>img.classList.toggle('active',i===index))
+  const label=document.createElement('b');label.textContent=(index+1)+' / 4 · '+slides[index][1];caption.replaceChildren(label,slides[index][2])
  }
  function play(on){
   clearInterval(timer);playing=on
@@ -194,9 +216,9 @@ render()
  prev.onclick=()=>{play(false);show(index-1)}
  next.onclick=()=>{play(false);show(index+1)}
  toggle.onclick=()=>play(!playing)
- dialog.onclose=()=>{play(false);images.forEach(img=>img.classList.remove('active'))}
+ dialog.onclose=()=>{play(false);frames.forEach(img=>img.classList.remove('active'))}
  document.getElementById('openLaw').onclick=async()=>{
-  dialog.showModal()
+  dialog.showModal();fit()
   images.forEach(img=>{if(!img.src)img.src=img.dataset.url})
   try{await Promise.all(images.map(img=>img.decode()))}catch{caption.textContent='사진을 불러오지 못했습니다.';return}
   if(!dialog.open)return
