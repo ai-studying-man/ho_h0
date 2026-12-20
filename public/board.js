@@ -139,6 +139,7 @@ async function load(data){
  if(!items.length)notice.textContent='불러오는 중…'
  try{
    const result=await request(data)
+   notice.textContent=""
    if(data?.action==='create')listMode=false
    draw(result)
    if(data?.action==='create'){
