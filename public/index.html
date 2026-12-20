@@ -1,6 +1,7 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>정연호 Jung Yeon Ho · @ho_h0</title>
 <meta property="og:image" content="https://yeonhojung.vercel.app/portrait.webp"><meta name="description" content="정연호의 프로젝트, 출판 도서, 그리고 생각을 나누는 Playground">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#9fa7b1;color:#161b20;font:16px/1.44 -apple-system,BlinkMacSystemFont,Arial,'Malgun Gothic',sans-serif;text-align:center;word-break:keep-all}
 main{position:relative;width:min(580px,96%);margin:13px auto 0;min-height:calc(100svh - 13px);background:#dce4e3;border-radius:28px 28px 0 0;padding:clamp(54px,10vh,96px) 28px 26px;display:flex;flex-direction:column;align-items:center}
@@ -126,8 +127,21 @@ main{padding-top:max(78px,clamp(54px,10vh,96px))}
  @keyframes bioEnter{from{opacity:0;transform:translateY(8px) scale(.98)}}
 }
 @media(prefers-reduced-motion:reduce){#bioOpen,#bio .bio-line,#bio .bio-line:before,#careerToggle svg{transition:none;transform:none!important}}
+
+#projects summary{text-align:left;padding-left:70px;text-wrap:wrap}
+#bioOpen,#bio,#bio button{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
+#bioOpen{background:#ffed94;color:#473b23;font-size:15px}
+#bioOpen:after{border-right-color:#ffed94}
+#bio h2{font-size:22px;font-weight:400;letter-spacing:0}
+#bio header button{font-size:15px}
+#bio .bio-line{font-size:calc(clamp(11px,3.62cqw,15px) + 1px);letter-spacing:-.035em;gap:1.3cqw;padding-inline:1.2cqw}
+#thesisToggle svg{margin-left:auto;width:17px;height:17px;transition:transform .2s}
+#thesisToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#bio #thesis{padding-left:4cqw;border-left:2px solid #cce5df;margin-left:2.5cqw}
+#bio #thesis a{color:#18588a;text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference){#thesis:not([hidden]){animation:bioEnter .26s ease-out}}
 </style>
-<main><aside id="visits" aria-label="방문자 수"><div>Today <em id="today">--</em><span>|</span>Total <em id="totalVisits">--</em></div><small aria-label="쓰임받는 사람이 되도록"><span>쓰</span><span>임</span><span>받</span><span>는</span><span>&nbsp;</span><span>사</span><span>람</span><span>이</span><span>&nbsp;</span><span>되</span><span>도</span><span>록</span></small></aside><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
+<main><aside id="visits" aria-label="방문자 수"><div>Today <em id="today">--</em><span>|</span>Total <em id="totalVisits">--</em></div><small aria-label="쓰임받는 사람이 될게요"><span>쓰</span><span>임</span><span>받</span><span>는</span><span>&nbsp;</span><span>사</span><span>람</span><span>이</span><span>&nbsp;</span><span>될</span><span>게</span><span>요</span></small></aside><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
 <div class="portrait-row"><button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button><button id="bioOpen" aria-haspopup="dialog" aria-controls="bio">깨알소개</button></div>
 <h1>@ho_h0</h1><p id="signature">정연호 Jung Yeon Ho</p>
 <nav aria-label="연락처">
@@ -313,7 +327,8 @@ render()
 <div class="bio-line">육군사관학교 기계공학 학사 (2013 ~ 2017)</div>
 <button class="bio-line" id="careerToggle" aria-expanded="false" aria-controls="career">직업군인 &amp; 육군 소령 (2017 ~ 현재)<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
 <div id="career" hidden><div class="bio-line">21사단</div><div class="bio-line">국방어학원</div><div class="bio-line">5사단</div><div class="bio-line">1사단</div><div class="bio-line">방위사업청</div></div>
-<div class="bio-line">서울대학교 통계학 석사 (2022 ~ 2024)</div>
+<button class="bio-line" id="thesisToggle" aria-expanded="false" aria-controls="thesis">서울대학교 통계학 석사 (2022 ~ 2024)<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+<div id="thesis" hidden><a class="bio-line" href="https://s-space.snu.ac.kr/handle/10371/210100" target="_blank" rel="noopener noreferrer">Model Compression via Node Pruning ↗</a></div>
 <div class="bio-line">행정안전부·NIA AI 챔피언 BLACK (2026. 12)</div>
 <div class="bio-line">배움을 즐기고, 운동과 독서를 좋아하는 대한민국 남성</div>
 </dialog>
@@ -321,7 +336,10 @@ render()
 (()=>{
  const bio=document.getElementById('bio'),career=document.getElementById('career'),toggle=document.getElementById('careerToggle')
  function expand(open){career.hidden=!open;toggle.setAttribute('aria-expanded',String(open))}
+ const paper=document.getElementById('thesis'),paperButton=document.getElementById('thesisToggle')
+ function showPaper(open){paper.hidden=!open;paperButton.setAttribute('aria-expanded',String(open))}
+ paperButton.onclick=()=>showPaper(paper.hidden)
  toggle.onclick=()=>expand(career.hidden)
- document.getElementById('bioOpen').onclick=()=>{expand(false);bio.showModal();bio.scrollTop=0}
+ document.getElementById('bioOpen').onclick=()=>{expand(false);showPaper(false);bio.showModal();bio.scrollTop=0}
 })()
 </script></html>
