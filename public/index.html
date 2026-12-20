@@ -3,11 +3,10 @@
 <meta property="og:image" content="https://yeonhojung.vercel.app/portrait.webp"><meta name="description" content="정연호의 프로젝트, 출판 도서, 그리고 생각을 나누는 Playground">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gamja+Flower&amp;text=%EA%B9%A8%EC%95%8C%EC%86%8C%EA%B0%9C&amp;display=swap">
 <style>
 /* ── 디자인 토큰 ─────────────────────────────────────────
    회색은 아래 6개만 쓴다. 포인트 색은 회색이 아닌 별도 토큰으로 둔다.
-   서체는 Pretendard 하나. 예외: '깨알소개' 버튼만 Gamja Flower. */
+   서체는 Pretendard 하나. */
 :root{
  --ink:#161b20;    /* 회색 1 · 제목, 본문 */
  --sub:#50595e;    /* 회색 2 · 보조 문구 */
@@ -59,7 +58,7 @@ nav button{background:transparent}
 
 /* 깨알소개 말풍선 (서체 예외) */
 .portrait-row{position:relative;width:98px;height:98px;flex:none}
-#bioOpen{position:absolute;left:calc(100% + 10px);top:12px;width:clamp(78px,22vw,92px);height:42px;border-radius:20px 20px 20px 6px;background:var(--yellow);color:var(--yellow-ink);font-family:"Gamja Flower","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400;font-size:19px;letter-spacing:.055em;padding-left:.055em;box-shadow:0 4px 14px #17334715;transition:transform .35s var(--spring)}
+#bioOpen{position:absolute;left:calc(100% + 10px);top:12px;width:clamp(78px,22vw,92px);height:42px;border-radius:20px 20px 20px 6px;background:var(--yellow);color:var(--yellow-ink);font-family:var(--font);font-weight:600;font-size:15px;letter-spacing:-.025em;box-shadow:0 4px 14px #17334715;transition:transform .35s var(--spring)}
 #bioOpen:after{content:"";position:absolute;left:-6px;bottom:0;border-right:12px solid var(--yellow);border-top:10px solid transparent}
 
 /* ── 카드 ── */
@@ -131,9 +130,14 @@ dialog button{margin:auto;width:100%}
 #lawGuide header,#lawGuide footer{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0;margin:0}
 #lawGuide button{width:auto;padding:0 12px;margin:0;background:var(--teal-soft);color:var(--teal);font-size:13px;font-weight:600}
 #lawGuide figure{margin:10px 0}
-#lawGuide .stage{position:relative;height:min(44dvh,94vw,460px);background:var(--teal-soft);border-radius:12px;overflow:hidden}
-#lawGuide .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;transition:opacity .4s var(--ease)}
+#lawGuide .stage{touch-action:pan-y pinch-zoom;position:relative;height:min(44dvh,94vw,460px);background:var(--teal-soft);border-radius:12px;overflow:hidden}
+#lawGuide .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;transition:opacity .2s var(--ease),translate .26s var(--ease)}
 #lawGuide .active{opacity:1}
+#lawGuide footer button{min-height:44px;min-width:76px;border-radius:15px}
+#lawGuide footer button:disabled{opacity:.42;cursor:default}
+#lawGuide footer output{font:600 14px var(--font);color:var(--teal);font-variant-numeric:tabular-nums}
+#lawGuide footer button:last-child:not(:disabled){background:var(--teal);color:white}
+#lawGuide figcaption{overflow-wrap:anywhere}
 #lawGuide img{width:100%;height:100%;max-height:none;max-width:none;clip-path:none}
 #lawGuide .spot{position:absolute;border:2px solid #008673;border-radius:9px;box-shadow:0 0 0 2px white,0 0 0 5px #00aa9040;background:#25d8ad14}
 #lawGuide figcaption{margin-top:10px;min-height:4.6em;font-size:14px;line-height:1.5;word-break:keep-all}
@@ -214,10 +218,6 @@ nav a:active,nav button:active,#share:active,.back:active{background:var(--white
 
 /* ── 모션 ── */
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
-@keyframes pageIn{from{opacity:0;transform:translateX(96px)}}
-@keyframes pageOut{to{opacity:0;transform:translateX(-32px)}}
-@keyframes pageInBack{from{opacity:0;transform:translateX(-32px)}}
-@keyframes pageOutBack{to{opacity:0;transform:translateX(96px)}}
 @keyframes sheetUp{from{transform:translateY(100%)}}
 @keyframes sheetDown{to{transform:translateY(100%)}}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}}
@@ -234,17 +234,6 @@ nav a:active,nav button:active,#share:active,.back:active{background:var(--white
  #visits.rise{animation:rise .7s var(--ease) backwards,visitHello 1.8s ease-out}
  .boot section:not([hidden])>*{animation:rise .7s var(--ease) backwards;animation-delay:calc(var(--i,3)*60ms)}
  .boot section>:nth-child(2){--i:4}.boot section>:nth-child(3){--i:5}.boot section>:nth-child(4){--i:6}.boot section>:nth-child(n+5){--i:7}
-
- /* 페이지 전환 (토스식 push / pop) */
- section:not([hidden]){view-transition-name:page}
- ::view-transition-group(page){animation-duration:.38s;animation-timing-function:var(--ease)}
- ::view-transition-old(page){animation:.38s var(--ease) both pageOut}
- ::view-transition-new(page){animation:.38s var(--ease) both pageIn}
- html[data-dir=back]::view-transition-old(page){animation-name:pageOutBack}
- html[data-dir=back]::view-transition-new(page){animation-name:pageInBack}
- ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
- html[data-dir=fwd] section.push{animation:pageIn .38s var(--ease) both}
- html[data-dir=back] section.push{animation:pageInBack .38s var(--ease) both}
 
  /* 눌림 */
  .card:active,summary:active{transform:scale(.98);transition-duration:.12s}
@@ -357,43 +346,54 @@ q('#share').onclick=async()=>{
  toast('링크를 복사했어요')
  }catch(e){if(e.name!=='AbortError')prompt('공유 링크',url)}
 }
-// 토스식 화면 전환: 들어갈 때는 오른쪽에서 밀려 들어오고(push), 돌아올 때는 왼쪽에서 돌아온다(pop).
-// 홈으로 돌아오면 보던 위치를 기억해 복원한다.
-const root=document.documentElement,memo={}
-let current=null
-function swap(id){
- for(const s of document.querySelectorAll('section'))s.hidden=s.id!==id
- scrollTo(0,id==='home'?memo.home||0:0)
- current=id
-}
-function render(){
+// 브라우저 뒤로가기 제스처에는 별도의 화면 전환을 겹치지 않는다.
+const root=document.documentElement
+let current=null,entryMotion
+if('scrollRestoration' in history)history.scrollRestoration='manual'
+function render(forward=false){
  if(location.hash==='#playground')return location.replace('/playground/')
  const id=['#projects','#books'].includes(location.hash)?location.hash.slice(1):'home'
  if(id===current)return
- if(current)memo[current]=scrollY
- const first=!current
- if(first||matchMedia('(prefers-reduced-motion: reduce)').matches)return swap(id)
- root.dataset.dir=id==='home'?'back':'fwd'
- root.classList.remove('boot')
- const done=()=>delete root.dataset.dir
- if(document.startViewTransition){document.startViewTransition(()=>swap(id)).finished.finally(done);return}
- swap(id)
- const s=document.getElementById(id)
- s.classList.remove('push');void s.offsetWidth;s.classList.add('push')
- s.addEventListener('animationend',()=>{s.classList.remove('push');done()},{once:true})
+ entryMotion?.cancel()
+ if(current)root.classList.remove('boot')
+ for(const section of document.querySelectorAll('main > section'))section.hidden=section.id!==id
+ current=id
+ scrollTo({left:0,top:id==='home'?history.state?.profileY||0:0,behavior:'instant'})
+ if(forward&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  entryMotion=document.getElementById(id).animate?.(
+   [{opacity:0,transform:'translateX(12px)'},{opacity:1,transform:'none'}],
+   {duration:260,easing:'cubic-bezier(.22,1,.36,1)'})
+ }
 }
-onhashchange=render
+document.querySelectorAll('#home a[href^="#"],section a.back').forEach(link=>{
+ link.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+  event.preventDefault()
+  if(link.classList.contains('back')){
+   if(history.state?.fromProfile){history.back();return}
+   history.replaceState(null,'',location.pathname+location.search)
+   render()
+   return
+  }
+  history.replaceState({...history.state,profileY:scrollY},'')
+  history.pushState({fromProfile:true},'',link.hash)
+  render(true)
+ })
+})
+addEventListener('popstate',()=>render())
+addEventListener('hashchange',()=>render())
 render()
 setTimeout(()=>root.classList.remove('boot'),1400)
 </script><dialog id="lawGuide" class="sheet" aria-labelledby="lawHeading">
 <header><b id="lawHeading">DAPA LAW 사용방법</b><form method="dialog"><button autofocus>닫기</button></form></header>
-<figure><div class="stage"></div><figcaption></figcaption></figure>
-<footer><button type="button">이전</button><button type="button">일시정지</button><button type="button">다음</button></footer>
+<figure><div class="stage"></div><figcaption aria-live="polite"></figcaption></figure>
+<footer><button type="button" disabled>← 이전</button><output>1 / 4</output><button type="button">다음 →</button></footer>
 <p class="tip"><strong>질문 전 필수</strong>　채팅창의 <strong>＋</strong>를 누르거나 <strong>@</strong>를 입력해 ‘방위사업 법령 도우미’를 먼저 선택하세요.</p></dialog>
 <script>
 (()=>{
  const dialog=document.getElementById('lawGuide'), caption=dialog.querySelector('figcaption')
- const [prev,toggle,next]=dialog.querySelectorAll('footer button')
+ const progress=dialog.querySelector('footer output')
+ const [prev,next]=dialog.querySelectorAll('footer button')
  const stage=dialog.querySelector('.stage')
  const slides=[
  [1342,'플러그인 열기','ChatGPT 왼쪽 메뉴에서 ‘플러그인’을 누르세요. 무료 계정도 가능합니다.',[[6,88,32,9]]],
@@ -421,36 +421,50 @@ setTimeout(()=>root.classList.remove('boot'),1400)
  }
  new ResizeObserver(fit).observe(stage)
  const images=frames.map(f=>f.firstChild)
- let index=0,timer,playing=false
+ let index=0,start=null
  function show(n){
-  index=(n+slides.length)%slides.length
-  frames.forEach((img,i)=>img.classList.toggle('active',i===index))
-  const label=document.createElement('b');label.textContent=(index+1)+' / 4 · '+slides[index][1];caption.replaceChildren(label,slides[index][2])
+  index=Math.max(0,Math.min(slides.length-1,n))
+  frames.forEach((frame,i)=>{
+   frame.classList.toggle('active',i===index)
+   frame.setAttribute('aria-hidden',String(i!==index))
+   frame.style.translate=(Math.sign(i-index)*30)+'px 0'
+  })
+  prev.disabled=index===0
+  next.disabled=index===slides.length-1
+  progress.textContent=(index+1)+' / '+slides.length
+  const label=document.createElement('b')
+  label.textContent=slides[index][1]
+  caption.replaceChildren(label,slides[index][2])
  }
- function play(on){
-  clearInterval(timer);playing=on
-  toggle.textContent=on?'일시정지':'재생'
-  if(on)timer=setInterval(()=>show(index+1),2400)
- }
- prev.onclick=()=>{play(false);show(index-1)}
- next.onclick=()=>{play(false);show(index+1)}
- toggle.onclick=()=>play(!playing)
- dialog.onclose=()=>{play(false);frames.forEach(img=>img.classList.remove('active'))}
- document.getElementById('openLaw').onclick=async()=>{
-  dialog.showModal();fit()
+ prev.onclick=()=>show(index-1)
+ next.onclick=()=>show(index+1)
+ dialog.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault()
+   show(index+(e.key==='ArrowLeft'?-1:1))
+  }
+ })
+ stage.addEventListener('touchstart',e=>{
+  start=e.touches.length===1?e.touches[0]:null
+ },{passive:true})
+ stage.addEventListener('touchcancel',()=>{start=null})
+ stage.addEventListener('touchend',e=>{
+  if(!start)return
+  const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY
+  start=null
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.4)show(index+(dx<0?1:-1))
+ },{passive:true})
+ document.getElementById('openLaw').onclick=()=>{
+  dialog.showModal();dialog.scrollTop=0;fit();show(0)
   images.forEach(img=>{if(!img.src)img.src=img.dataset.url})
-  try{await Promise.all(images.map(img=>img.decode()))}catch{caption.textContent='사진을 불러오지 못했습니다.';return}
-  if(!dialog.open)return
-  show(0);play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
  }
 })()
 </script><script>
 (()=>{
- const now=()=>new Date(Date.now()+32400000).toISOString().slice(0,10)
  const counter=document.getElementById('totalVisits')
  const cacheKey='profileLastConfirmedTotal'
  const fmt=n=>n.toLocaleString('en-US',{minimumIntegerDigits:2})
- let id,day='',pending=false,cached=false
+ let id,pending=false,cached=false
  try{
    const previous=Number(localStorage.getItem(cacheKey))
    if(Number.isSafeInteger(previous)&&previous>0){
@@ -460,15 +474,16 @@ setTimeout(()=>root.classList.remove('boot'),1400)
    }
  }catch{}
  async function count(){
-  if(document.hidden||pending||day===now())return
+  if(document.hidden||pending)return
   pending=true
-  const date=now()
+  const control=new AbortController()
+  const timeout=setTimeout(()=>control.abort(),9000)
   try{
    if(!id){
     try{id=localStorage.getItem('profileVisitorId')||crypto.randomUUID();localStorage.setItem('profileVisitorId',id)}
     catch{id=crypto.randomUUID()}
    }
-   const r=await fetch('/api/visits',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})
+   const r=await fetch('/api/visits',{signal:control.signal,cache:'no-store',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})
    if(!r.ok)throw Error()
    const data=await r.json()
    if(!Number.isSafeInteger(data.total)||data.total<1)throw Error()
@@ -476,14 +491,16 @@ setTimeout(()=>root.classList.remove('boot'),1400)
    counter.title='누적 방문자 수'
    try{localStorage.setItem(cacheKey,String(data.total))}catch{}
    cached=true
-   day=date
   }catch{
    counter.title=cached?'마지막 확인 수치 · 갱신 지연':'집계 연결 지연'
    if(!cached)counter.textContent='조회 중'
-  }finally{pending=false}
+  }finally{clearTimeout(timeout);pending=false}
  }
  document.addEventListener('visibilitychange',count)
- setInterval(count,60000)
+ // 동일한 방문 ID를 유지해 서버의 일별 중복 방지 규칙을 그대로 사용한다.
+ window.addEventListener('pageshow',e=>{if(e.persisted)count()})
+ window.addEventListener('focus',count)
+ setInterval(count,5000)
  count()
 })()
 </script><dialog id="bio" class="sheet" aria-labelledby="bioTitle">
