@@ -93,12 +93,17 @@ details .project-link{position:relative;isolation:isolate;display:flex;align-ite
  #books .cover,#books .linkedin-mark{width:36px;left:7px}
  #home .card{padding-left:72px}
 }
-#visits{position:absolute;top:22px;left:23px;text-align:left;color:#294451;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.5}
+#visits{position:absolute;top:15px;left:13px;padding:7px 10px;border-radius:13px;text-align:left;color:#294451;font:600 13px/1.5 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","맑은 고딕",sans-serif;font-variant-numeric:tabular-nums;background:#fff1cf80;transition:background-color .24s,box-shadow .24s,transform .24s}
+#visits>div{white-space:nowrap;min-width:11em;display:flex;align-items:baseline;justify-content:space-between;gap:4px}
 #visits em{font-style:normal;color:#152f40;font-weight:750}
-#visits span{margin:0 6px;color:#758b91;font-weight:400}
-#visits small{font-size:11.5px;font-weight:400;color:#485f64;margin:2px 0 0}
+#visits div span{margin:0 2px;color:#758b91;font-weight:400}
+#visits small{display:flex;width:0;min-width:100%;justify-content:space-between;white-space:nowrap;font:500 12px/1.5 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","맑은 고딕",sans-serif;color:#394f57;margin:1px 0 0;letter-spacing:0}
+#visits:is(:hover,:active){background:#fff1cf;box-shadow:0 4px 12px #78551e18;transform:translateY(-1px)}
+@keyframes visitHello{0%,45%{background-color:#fff1cf;box-shadow:0 4px 12px #78551e18}}
+@media(prefers-reduced-motion:no-preference){#visits{animation:visitHello 1.8s ease-out}}
+@media(max-width:355px){#visits{font-size:12px}#visits small{font-size:11px}}
 main{padding-top:max(78px,clamp(54px,10vh,96px))}
-@media(max-width:520px){#visits{top:16px;left:16px}main{padding-top:70px}}
+@media(max-width:520px){#visits{top:9px;left:6px}main{padding-top:70px}}
 
 .portrait-row{position:relative;width:98px;height:98px;flex:none}
 #bioOpen{position:absolute;left:calc(100% + 10px);top:12px;width:clamp(78px,22vw,92px);height:42px;border-radius:20px 20px 20px 6px;background:#fff;color:#214959;font-weight:700;font-size:14px;box-shadow:0 4px 14px #17334715;transition:transform .22s}
@@ -122,7 +127,7 @@ main{padding-top:max(78px,clamp(54px,10vh,96px))}
 }
 @media(prefers-reduced-motion:reduce){#bioOpen,#bio .bio-line,#bio .bio-line:before,#careerToggle svg{transition:none;transform:none!important}}
 </style>
-<main><aside id="visits" aria-label="방문자 수">Today <em id="today">--</em><span>|</span>Total <em id="totalVisits">--</em><small>(감사합니다. 그리고 행복하세요)</small></aside><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
+<main><aside id="visits" aria-label="방문자 수"><div>Today <em id="today">--</em><span>|</span>Total <em id="totalVisits">--</em></div><small aria-label="쓰임받는 사람이 되도록"><span>쓰</span><span>임</span><span>받</span><span>는</span><span>&nbsp;</span><span>사</span><span>람</span><span>이</span><span>&nbsp;</span><span>되</span><span>도</span><span>록</span></small></aside><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
 <div class="portrait-row"><button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button><button id="bioOpen" aria-haspopup="dialog" aria-controls="bio">깨알소개</button></div>
 <h1>@ho_h0</h1><p id="signature">정연호 Jung Yeon Ho</p>
 <nav aria-label="연락처">
