@@ -64,10 +64,11 @@ dialog .blue{width:100%;font-size:17px;padding:14px}dialog .close{float:right;mi
 #space .bubble small{display:block}
 #top #intro{width:92%}
 #refresh{margin-top:6px}
+#top #intro{white-space:pre-line}
 </style><script type="importmap">{"imports":{"three":"/three.js"}}</script>
 <header><div><a href="/" aria-label="프로필"><img src="/portrait.webp" alt=""></a><a href="/playground/"><b>Playground</b></a></div></header>
 <main>
-<div id="top"><small>익명의 공간</small><h1>커뮤니티</h1><p id="intro">AI로 만들고 싶은 것, 오늘의 생각이나 응원을 나눠요.</p><small id="total" hidden></small></div>
+<div id="top"><small>익명의 공간</small><h1>커뮤니티</h1><p id="intro">AI로 만들고 싶은 것,<br>오늘의 생각이나 응원을 나눠요.</p><small id="total" hidden></small></div>
 <div id="switch"><button id="list" aria-pressed="true">커뮤니티</button><button id="cloud" aria-pressed="false">아이디어 뱅크</button></div>
 <div id="notice" role="status"></div><section id="chat"><div id="messages" class="messages" role="log" aria-label="익명 대화"></div><small class="rules">익명으로 공개됩니다. 욕설과 비방은 삼가 주세요.<br>개인정보나 업무상 비공개 자료는 올리지 마세요.</small></section>
 <div id="space" hidden aria-label="아이디어 말풍선"></div>
@@ -83,4 +84,4 @@ dialog .blue{width:100%;font-size:17px;padding:14px}dialog .close{float:right;mi
 <label>아이디어 한 줄<input name="body" maxlength="180" required placeholder="어떤 것을 함께 해보고 싶나요?"></label>
 <label>삭제용 비밀번호<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" required placeholder="숫자 4자리"></label>
 <small class="rules">익명으로 공개됩니다. 욕설과 비방은 삼가 주세요.<br>개인정보나 업무상 비공개 자료는 올리지 마세요.</small><div id="error" role="alert"></div><button class="blue">아이디어 남기기</button></form></dialog>
-<button id="refresh">새로고침</button><footer><a href="#morning">정연호의 기록</a>　·　<a href="/" style="display:inline-flex;align-items:center;min-height:44px;background:white;padding:0 14px;border-radius:22px">← 프로필로 돌아가기</a></footer></main><script type="module" src="/board.js?v=7"></script></html>
+<button id="refresh">새로고침</button><footer><a href="#morning">정연호의 기록</a>　·　<a href="/" style="display:inline-flex;align-items:center;min-height:44px;background:white;padding:0 14px;border-radius:22px">← 프로필로 돌아가기</a></footer></main><script type="module" src="/board.js?v=8"></script></html>

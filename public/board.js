@@ -54,7 +54,7 @@ function showView(){
  $('cloud').setAttribute('aria-pressed',!listMode)
  $('list').setAttribute('aria-pressed',listMode)
  $('top').querySelector('h1').textContent=listMode?'커뮤니티':'아이디어 뱅크'
- $('intro').textContent=listMode?'AI로 만들고 싶은 것, 오늘의 생각이나 응원을 나눠요.':'말풍선을 눌러 아이디어를 읽고 의견을 남겨보세요.'
+ $('intro').textContent=listMode?'AI로 만들고 싶은 것,\n오늘의 생각이나 응원을 나눠요.':'말풍선을 눌러 아이디어를 읽고 의견을 남겨보세요.'
  if(!listMode)resize()
 }
 function switchView(list){
