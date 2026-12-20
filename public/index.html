@@ -116,7 +116,7 @@ main{padding-top:max(78px,clamp(54px,10vh,96px))}
 #bio header button{width:60px;background:#edf2f7;color:#2d4662;font-size:14px}
 #bio{font:16px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;letter-spacing:-.025em;background:linear-gradient(155deg,#fff 30%,#f4f9ff);color:#1c314c}
 #bio button{font:inherit;color:inherit}
-#bio .bio-line{width:100%;height:auto;min-height:48px;display:grid;grid-template-columns:minmax(0,1fr) 30%;align-items:center;background:transparent;text-align:left;padding:8px 1.5cqw;letter-spacing:-.04em;font-size:var(--bio-size,14px);border-radius:12px;transition:background .22s}
+#bio .bio-line{width:100%;height:auto;min-height:48px;display:grid;grid-template-columns:minmax(0,1fr) 30%;justify-items:stretch;align-items:center;background:transparent;text-align:left;padding:8px 1.5cqw;letter-spacing:-.04em;font-size:var(--bio-size,14px);border-radius:12px;transition:background .22s}
 #bio .bio-line:hover,#bio .bio-line[aria-expanded=true]{background:#e6f2ff}
 #bio .bio-line>span:first-child{display:flex;align-items:center;gap:3px;min-width:0}
 #bio .date{font-size:clamp(11.5px,3.75cqw,15px);padding-left:2.6cqw;border-left:1px solid #bfcedb;color:#476280;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -339,7 +339,7 @@ render()
 <button class="bio-line" id="thesisToggle" aria-expanded="false" aria-controls="thesis"><span>서울대학교 통계학 석사<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span><span class="date">2022. ~ 2024.</span></button>
 <div id="thesis" hidden><a href="https://s-space.snu.ac.kr/handle/10371/210100" target="_blank" rel="noopener noreferrer">Model Compression via Node Pruning ↗</a></div>
 <div class="bio-line"><span>행정안전부·NIA AI 챔피언 BLACK</span><span class="date">2026. 12.</span></div>
-<p class="bio-note"><span aria-hidden="true">💬</span>배움을 즐기고, 운동과 독서를 좋아하는 대한민국 남성</p>
+<p class="bio-note"><span aria-hidden="true">💬</span><span style="text-wrap:balance">배움을 즐기고, 운동과 독서를 좋아하는 대한민국 남성</span></p>
 </dialog>
 <script>
 (()=>{
