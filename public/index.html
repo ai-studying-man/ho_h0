@@ -99,9 +99,31 @@ details .project-link{position:relative;isolation:isolate;display:flex;align-ite
 #visits small{font-size:11.5px;font-weight:400;color:#485f64;margin:2px 0 0}
 main{padding-top:max(78px,clamp(54px,10vh,96px))}
 @media(max-width:520px){#visits{top:16px;left:16px}main{padding-top:70px}}
+
+.portrait-row{position:relative;width:98px;height:98px;flex:none}
+#bioOpen{position:absolute;left:calc(100% + 10px);top:12px;width:clamp(78px,22vw,92px);height:42px;border-radius:20px 20px 20px 6px;background:#fff;color:#214959;font-weight:700;font-size:14px;box-shadow:0 4px 14px #17334715;transition:transform .22s}
+#bioOpen:after{content:"";position:absolute;left:-6px;bottom:0;border-right:12px solid white;border-top:10px solid transparent}
+#bioOpen:hover,#bioOpen:focus-visible{transform:translateY(-3px) rotate(2deg)}
+#bio{width:min(480px,calc(100vw - 20px));max-width:none;max-height:90dvh;padding:clamp(8px,3vw,18px);border-radius:24px;text-align:left;color:#203648;box-shadow:0 18px 60px #0a244430;container-type:inline-size;overscroll-behavior:contain}
+#bio header{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 12px}
+#bio h2{margin:0;font-size:21px;letter-spacing:-.05em}
+#bio header button{width:60px;background:#edf2f7;color:#2d4662;font-size:14px}
+#bio .bio-line{display:flex;align-items:center;gap:1.7cqw;width:100%;min-height:48px;height:auto;padding:10px 1.7cqw;background:transparent;color:inherit;border-radius:12px;text-align:left;font-size:clamp(11px,3.62cqw,15px);letter-spacing:-.045em;line-height:1.5;word-break:keep-all;transition:background .2s,transform .2s,color .2s}
+#bio .bio-line:before{content:"";width:1.5cqw;height:1.5cqw;flex:none;border-radius:50%;background:#78a59e;transition:transform .22s,background .22s}
+#bio .bio-line:is(:hover,:active,:focus-visible,[aria-expanded=true]){transform:translateX(2px);background:#eaf5f2;color:#134e48}
+#bio .bio-line:is(:hover,:active,:focus-visible,[aria-expanded=true]):before{background:#197a70;transform:scale(1.45)}
+#careerToggle svg{margin-left:auto;width:17px;height:17px;transition:transform .2s}
+#careerToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#career{padding-left:4cqw;color:#466476;border-left:2px solid #cce5df;margin-left:2.5cqw}
+#career .bio-line{min-height:36px;padding-block:6px}
+@media(prefers-reduced-motion:no-preference){
+ #bio[open],#career:not([hidden]){animation:bioEnter .26s ease-out}
+ @keyframes bioEnter{from{opacity:0;transform:translateY(8px) scale(.98)}}
+}
+@media(prefers-reduced-motion:reduce){#bioOpen,#bio .bio-line,#bio .bio-line:before,#careerToggle svg{transition:none;transform:none!important}}
 </style>
 <main><aside id="visits" aria-label="방문자 수">Today <em id="today">--</em><span>|</span>Total <em id="totalVisits">--</em><small>(감사합니다. 그리고 행복하세요)</small></aside><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
-<button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button>
+<div class="portrait-row"><button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button><button id="bioOpen" aria-haspopup="dialog" aria-controls="bio">깨알소개</button></div>
 <h1>@ho_h0</h1><p id="signature">정연호 Jung Yeon Ho</p>
 <nav aria-label="연락처">
 <a target="_blank" rel="noopener" href="https://www.instagram.com/__hoh0_/" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.7"/><circle cx="18" cy="6" r=".5"/></svg></a>
@@ -279,5 +301,22 @@ render()
  document.addEventListener('visibilitychange',count)
  setInterval(count,60000)
  count()
+})()
+</script><dialog id="bio" aria-labelledby="bioTitle">
+<header><h2 id="bioTitle">깨알소개</h2><form method="dialog"><button autofocus>닫기</button></form></header>
+<div class="bio-line">1995년 1월, 전라남도 순천 출생</div>
+<div class="bio-line">육군사관학교 기계공학 학사 (2013 ~ 2017)</div>
+<button class="bio-line" id="careerToggle" aria-expanded="false" aria-controls="career">직업군인 &amp; 육군 소령 (2017 ~ 현재)<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+<div id="career" hidden><div class="bio-line">21사단</div><div class="bio-line">국방어학원</div><div class="bio-line">5사단</div><div class="bio-line">1사단</div><div class="bio-line">방위사업청</div></div>
+<div class="bio-line">서울대학교 통계학 석사 (2022 ~ 2024)</div>
+<div class="bio-line">행정안전부·NIA AI 챔피언 BLACK (2026. 12)</div>
+<div class="bio-line">배움을 즐기고, 운동과 독서를 좋아하는 대한민국 남성</div>
+</dialog>
+<script>
+(()=>{
+ const bio=document.getElementById('bio'),career=document.getElementById('career'),toggle=document.getElementById('careerToggle')
+ function expand(open){career.hidden=!open;toggle.setAttribute('aria-expanded',String(open))}
+ toggle.onclick=()=>expand(career.hidden)
+ document.getElementById('bioOpen').onclick=()=>{expand(false);bio.showModal();bio.scrollTop=0}
 })()
 </script></html>
