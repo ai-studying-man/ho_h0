@@ -93,8 +93,14 @@ details .project-link{position:relative;isolation:isolate;display:flex;align-ite
  #books .cover,#books .linkedin-mark{width:36px;left:7px}
  #home .card{padding-left:72px}
 }
+#visits{position:absolute;top:22px;left:23px;text-align:left;color:#294451;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.5}
+#visits em{font-style:normal;color:#152f40;font-weight:750}
+#visits span{margin:0 6px;color:#758b91;font-weight:400}
+#visits small{font-size:11.5px;font-weight:400;color:#485f64;margin:2px 0 0}
+main{padding-top:max(78px,clamp(54px,10vh,96px))}
+@media(max-width:520px){#visits{top:16px;left:16px}main{padding-top:70px}}
 </style>
-<main><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
+<main><aside id="visits" aria-label="방문자 수">Today <em id="today">--</em><span>|</span>Total <em id="totalVisits">--</em><small>(감사합니다. 그리고 행복하세요)</small></aside><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
 <button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button>
 <h1>@ho_h0</h1><p id="signature">정연호 Jung Yeon Ho</p>
 <nav aria-label="연락처">
@@ -247,5 +253,31 @@ render()
   if(!dialog.open)return
   show(0);play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
  }
+})()
+</script><script>
+(()=>{
+ const now=()=>new Date(Date.now()+32400000).toISOString().slice(0,10)
+ let id,day='',pending=false
+ async function count(){
+  if(document.hidden||pending||day===now())return
+  pending=true
+  const date=now()
+  try{
+   if(!id){
+    try{id=localStorage.getItem('profileVisitorId')||crypto.randomUUID();localStorage.setItem('profileVisitorId',id)}
+    catch{id=crypto.randomUUID()}
+   }
+   const r=await fetch('/api/visits',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})
+   if(!r.ok)return
+   const data=await r.json()
+   const fmt=n=>n.toLocaleString('en-US',{minimumIntegerDigits:2})
+   document.getElementById('today').textContent=fmt(data.today)
+   document.getElementById('totalVisits').textContent=fmt(data.total)
+   day=date
+  }catch{}finally{pending=false}
+ }
+ document.addEventListener('visibilitychange',count)
+ setInterval(count,60000)
+ count()
 })()
 </script></html>
