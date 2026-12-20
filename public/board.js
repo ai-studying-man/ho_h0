@@ -34,7 +34,7 @@ function detail(p){
 }
 function showView(){
  $('feed').hidden=!listMode
- space.hidden=$('pause').hidden=listMode
+ space.hidden=listMode
  $('cloud').setAttribute('aria-pressed',!listMode)
  $('list').setAttribute('aria-pressed',listMode)
  if(!listMode)resize()
@@ -180,9 +180,6 @@ space.onpointermove=e=>{
  dx=(e.clientX-box.left)/width-.5
  dy=(e.clientY-box.top)/height-.5
 }
-function pauseLabel(){$('pause').textContent=paused?'움직임 재생':'움직임 멈추기'}
-$('pause').onclick=()=>{paused=!paused;pauseLabel()}
-pauseLabel()
 new ResizeObserver(()=>{if(width!==space.clientWidth)resize()}).observe(space)
 requestAnimationFrame(tick)
 for(const dialog of document.querySelectorAll('dialog')){
