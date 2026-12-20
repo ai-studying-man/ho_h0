@@ -447,7 +447,18 @@ setTimeout(()=>root.classList.remove('boot'),1400)
 </script><script>
 (()=>{
  const now=()=>new Date(Date.now()+32400000).toISOString().slice(0,10)
- let id,day='',pending=false
+ const counter=document.getElementById('totalVisits')
+ const cacheKey='profileLastConfirmedTotal'
+ const fmt=n=>n.toLocaleString('en-US',{minimumIntegerDigits:2})
+ let id,day='',pending=false,cached=false
+ try{
+   const previous=Number(localStorage.getItem(cacheKey))
+   if(Number.isSafeInteger(previous)&&previous>0){
+     counter.textContent=fmt(previous)
+     counter.title='마지막 확인 수치 · 갱신 중'
+     cached=true
+   }
+ }catch{}
  async function count(){
   if(document.hidden||pending||day===now())return
   pending=true
@@ -458,13 +469,18 @@ setTimeout(()=>root.classList.remove('boot'),1400)
     catch{id=crypto.randomUUID()}
    }
    const r=await fetch('/api/visits',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})
-   if(!r.ok)return
+   if(!r.ok)throw Error()
    const data=await r.json()
-   const fmt=n=>n.toLocaleString('en-US',{minimumIntegerDigits:2})
-   
-   document.getElementById('totalVisits').textContent=fmt(data.total)
+   if(!Number.isSafeInteger(data.total)||data.total<1)throw Error()
+   counter.textContent=fmt(data.total)
+   counter.title='누적 방문자 수'
+   try{localStorage.setItem(cacheKey,String(data.total))}catch{}
+   cached=true
    day=date
-  }catch{}finally{pending=false}
+  }catch{
+   counter.title=cached?'마지막 확인 수치 · 갱신 지연':'집계 연결 지연'
+   if(!cached)counter.textContent='조회 중'
+  }finally{pending=false}
  }
  document.addEventListener('visibilitychange',count)
  setInterval(count,60000)
