@@ -120,8 +120,15 @@ main{padding-top:max(78px,clamp(54px,10vh,96px))}
 #bio .bio-line:is(:hover,:active,:focus-visible,[aria-expanded=true]):before{background:#197a70;transform:scale(1.45)}
 #careerToggle svg{margin-left:auto;width:17px;height:17px;transition:transform .2s}
 #careerToggle[aria-expanded=true] svg{transform:rotate(180deg)}
-#career{padding-left:4cqw;color:#466476;border-left:2px solid #cce5df;margin-left:2.5cqw}
-#career .bio-line{min-height:36px;padding-block:6px}
+#career{margin:5px 0 8px;padding:12px 2px;list-style:none;background:#f5f8f8;border-radius:14px;position:relative;font-size:clamp(12px,3.7cqw,14px);letter-spacing:-.04em}
+#career:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:24px}
+#career li{position:relative;text-align:center;white-space:nowrap;line-height:20px}
+#career li span{display:block;margin:0 auto 3px;border-radius:50%;background:#e1eeeb;color:#3b6964;width:24px;line-height:24px;font-size:11px;letter-spacing:0}
+#career li:not(:nth-child(3n)):after{content:"→";position:absolute;right:0;top:2px;transform:translateX(50%);font-size:17px;color:#60837e}
+#career li:last-child{color:#12685e}
+#career li:last-child span{background:#226f67;color:#fff}
+#career li:nth-child(3):before{content:"";position:absolute;top:50px;right:50%;width:200%;height:15px;background:linear-gradient(#91aba7,#91aba7) center/100% 1px no-repeat,linear-gradient(#91aba7,#91aba7) right top/1px 8px no-repeat,linear-gradient(#91aba7,#91aba7) left bottom/1px 8px no-repeat}
+#career li:nth-child(4):before{content:"";position:absolute;top:-11px;left:50%;width:5px;height:5px;border:solid #71938f;border-width:0 1px 1px 0;transform:translateX(-50%) rotate(45deg)}
 @media(prefers-reduced-motion:no-preference){
  #bio[open],#career:not([hidden]){animation:bioEnter .26s ease-out}
  @keyframes bioEnter{from{opacity:0;transform:translateY(8px) scale(.98)}}
@@ -129,12 +136,13 @@ main{padding-top:max(78px,clamp(54px,10vh,96px))}
 @media(prefers-reduced-motion:reduce){#bioOpen,#bio .bio-line,#bio .bio-line:before,#careerToggle svg{transition:none;transform:none!important}}
 
 #projects summary{text-align:left;padding-left:70px;text-wrap:wrap}
-#bioOpen,#bio,#bio button{font-family:"Gamja Flower","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
+#bioOpen{font-family:"Gamja Flower","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
 #bioOpen{background:#ffed94;color:#473b23;font-size:19px;letter-spacing:.055em;padding-left:.055em}
 #bioOpen:after{border-right-color:#ffed94}
-#bio h2{font-size:25px;font-weight:400;letter-spacing:.055em}
+#bio,#bio button{font-family:inherit;font-weight:400;color:#545b61}
+#bio h2{font-size:20px;font-weight:400;letter-spacing:-.025em}
 #bio header button{font-size:15px}
-#bio .bio-line{font-size:clamp(13px,4.28cqw,18px);letter-spacing:.01em;gap:1.3cqw;padding-inline:1.2cqw}
+#bio .bio-line{font-size:clamp(12px,3.85cqw,15px);letter-spacing:-.035em;gap:1.3cqw;padding-inline:1.2cqw}
 #thesisToggle svg{margin-left:auto;width:17px;height:17px;transition:transform .2s}
 #thesisToggle[aria-expanded=true] svg{transform:rotate(180deg)}
 #bio #thesis{padding-left:4cqw;border-left:2px solid #cce5df;margin-left:2.5cqw}
@@ -326,7 +334,7 @@ render()
 <div class="bio-line">1995년 1월, 전라남도 순천 출생</div>
 <div class="bio-line">육군사관학교 기계공학 학사 (2013 ~ 2017)</div>
 <button class="bio-line" id="careerToggle" aria-expanded="false" aria-controls="career">직업군인 &amp; 육군 소령 (2017 ~ 현재)<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
-<div id="career" hidden><div class="bio-line">21사단</div><div class="bio-line">국방어학원</div><div class="bio-line">5사단</div><div class="bio-line">1사단</div><div class="bio-line">방위사업청</div></div>
+<ol id="career" aria-label="군 경력 순서" hidden><li><span aria-hidden="true">01</span>21사단</li><li><span aria-hidden="true">02</span>국방어학원</li><li><span aria-hidden="true">03</span>5사단</li><li><span aria-hidden="true">04</span>서울대학교</li><li><span aria-hidden="true">05</span>1사단</li><li><span aria-hidden="true">06</span>방사청(현재)</li></ol>
 <button class="bio-line" id="thesisToggle" aria-expanded="false" aria-controls="thesis">서울대학교 통계학 석사 (2022 ~ 2024)<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
 <div id="thesis" hidden><a class="bio-line" href="https://s-space.snu.ac.kr/handle/10371/210100" target="_blank" rel="noopener noreferrer">Model Compression via Node Pruning ↗</a></div>
 <div class="bio-line">행정안전부·NIA AI 챔피언 BLACK (2026. 12)</div>
