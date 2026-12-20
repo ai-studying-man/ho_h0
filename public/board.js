@@ -53,7 +53,8 @@ function switchView(list){
 $('list').onclick=()=>switchView(true)
 $('cloud').onclick=()=>switchView(false)
 function draw(posts){
- items=posts.length?posts:examples.map(title=>({title}))
+ items=[...posts,...examples.map(title=>({title}))]
+ $('total').textContent='익명 글 '+posts.length+'개 · 예시 '+examples.length+'개'
  const feed=$('feed')
  feed.replaceChildren()
  items.forEach((p,i)=>{
@@ -63,7 +64,7 @@ function draw(posts){
    add(row,'i','')
    const text=add(row,'span','')
    add(text,'b',p.title)
-   add(text,'small',p.id?p.nick+' · ♡ '+p.count:'예시 · 내 아이디어 쓰기')
+   add(text,'small',p.id?p.nick+' · ♡ '+p.count:'예시 · 제안하기')
    row.onclick=()=>detail(p)
  })
  showView()
@@ -78,10 +79,17 @@ async function load(data){
    const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...data})})
    const result=await r.json()
    if(!r.ok)throw Error(result.error||'잠시 후 다시 시도해 주세요.')
+   if(data?.action==='create')listMode=false
    draw(result)
    if(data?.action==='create'){
+     const first=space.querySelector('.bubble')
+     if(first){
+       first.classList.add('fresh')
+
+     }
      form.reset()
      $('editor').close()
+     first?.focus({preventScroll:true})
      scrollTo(0,0)
    }else if(data?.action==='delete')$('sheet').close()
    else if(data?.action==='like'&&$('sheet').open)detail(result.find(p=>p.id===data.id))
@@ -91,6 +99,7 @@ async function load(data){
      else notice.textContent='아이디어를 찾을 수 없습니다.'
    }
  }catch(e){
+   if(!items.length)draw([])
    const target=$('editor').open?$('error'):$('sheet').open?$('message'):notice
    target.textContent=e.message
  }finally{busy=false}
@@ -100,7 +109,8 @@ form.onsubmit=async e=>{
   const f=$('file').files[0]
   if(f&&(f.size>16384||!f.name.toLowerCase().endsWith('.txt')))return alert('16KB 이하의 TXT 파일을 선택해 주세요.')
   const fields=Object.fromEntries(new FormData(form))
-  fields.nick=fields.nick.trim()||'익명'
+  fields.title=fields.title.trim()
+  if(!fields.title)return $('error').textContent='한 줄을 입력해 주세요.'
   fields.body=fields.body.trim()||fields.title
   await load({action:'create',...fields,file:f?await f.text():''})
 }
@@ -122,7 +132,7 @@ import {CSS3DRenderer,CSS3DObject} from '/css3d.js'
 const world=new Scene(), camera=new PerspectiveCamera(45,1,1,4000)
 const renderer=new CSS3DRenderer(), space=$('space')
 space.append(renderer.domElement)
-const examples=['퇴근 후 10분 독서 모임','회의록을 할 일로 바꿔 주면?','나만의 산책 지도 만들기','신입을 위한 첫날 가이드','동네의 조용한 작업 공간 찾기','하루 한 줄 감사 일기','책 속 문장을 나누는 모임','여행 경비 자동 정리','내가 만든 도구 서로 써보기']
+const examples=['점심시간 10분 AI 모임','신규직원을 위한 첫날 가이드','책 속 1문장 남기기']
 const colors=['#bcdcff','#ffe6b8','#ccf1e6','#e3d8ff','#ffdbe6','#cbe9ff']
 let items=[],t=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,hold=false
 let width,height,cols,dx=0,dy=0
@@ -145,7 +155,7 @@ function resize(){
    link.className='bubble'
    link.style.setProperty('--t',colors[i%colors.length])
    add(link,'b',p.title)
-   add(link,'small',p.id?p.nick+' · ♡ '+p.count:'예시 · 내 아이디어 쓰기')
+   add(link,'small',p.id?p.nick+' · ♡ '+p.count:'예시 · 제안하기')
    link.onclick=()=>detail(p)
    link.onpointerenter=e=>{if(e.pointerType==='mouse')hold=true}
    link.onpointerleave=()=>hold=false
