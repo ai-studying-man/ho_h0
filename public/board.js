@@ -5,8 +5,9 @@ function add(root,tag,text){
   root.append(node)
   return node
 }
-let busy=false,listMode=location.hash==='#community'
+let busy=false,listMode=!/^#(bank|write|post-)/.test(location.hash),current=null,chatVersion='',replyVersion=''
 function compose(example){
+ if(example)form.elements.title.value=example
  $('hint').textContent=example?'예시 · '+example:''
  $('error').textContent=''
  $('editor').showModal()
@@ -29,56 +30,115 @@ function detail(p){
  like.setAttribute('aria-pressed',p.liked)
  like.onclick=()=>load({action:'like',id:p.id})
  add(box,'button','공유').onclick=()=>share('#post-'+p.id)
- if(p.mine)add(box,'button','삭제').onclick=()=>confirm('이 아이디어를 삭제할까요?')&&load({action:'delete',id:p.id})
- if(!$('sheet').open)$('sheet').showModal()
+ if(p.protected){
+  const del=add(box,'button','삭제')
+  del.onclick=()=>{
+   if($('removePin'))return $('removePin').focus()
+   const input=add(box,'input','')
+   Object.assign(input,{id:'removePin',type:'password',inputMode:'numeric',maxLength:4,placeholder:'삭제용 비밀번호 4자리',autocomplete:'off'})
+   input.focus()
+   add(box,'button','삭제 확인').onclick=()=>{
+    if(!/^[0-9]{4}$/.test(input.value))return $('message').textContent='숫자 4자리를 입력하세요.'
+    if(confirm('아이디어와 댓글을 삭제할까요?'))load({action:'delete',id:p.id,pin:input.value})
+   }
+  }
+ }
+ if(current!==p.id){$('reply').reset();replyVersion='';current=p.id}
+ renderMessages(p.replies||[],true)
+ if(!p.protected&&p.mine)add(box,'button','삭제').onclick=()=>confirm('이 아이디어를 삭제할까요?')&&load({action:'delete',id:p.id})
+ if(!$('sheet').open){$('sheet').showModal();$('replies').scrollTop=$('replies').scrollHeight}
 }
 function showView(){
- $('feed').hidden=!listMode
- space.hidden=listMode
+ $('chat').hidden=$('talk').hidden=!listMode
+ space.hidden=$('write').hidden=$('total').hidden=listMode
  $('cloud').setAttribute('aria-pressed',!listMode)
  $('list').setAttribute('aria-pressed',listMode)
+ $('top').querySelector('h1').textContent=listMode?'커뮤니티':'아이디어 뱅크'
+ $('intro').textContent=listMode?'AI로 만들고 싶은 것, 오늘의 생각이나 응원을 나눠요.':'말풍선을 눌러 아이디어를 읽고 의견을 남겨보세요.'
  if(!listMode)resize()
 }
 function switchView(list){
- if(list===listMode)return
- const nodes=list?space.querySelectorAll('.bubble'):$('feed').children
- const index=scrollY<100?0:Array.from(nodes).findIndex(n=>n.getBoundingClientRect().top>=110)
  listMode=list
+ history.replaceState(null,'',list?'#community':'#bank')
+ notice.textContent=''
  showView()
- if(index>0){
-   const node=list?$('feed').children[index]:space.querySelectorAll('.bubble')[index]
-   if(node)scrollBy(0,node.getBoundingClientRect().top-130)
- }else scrollTo(0,0)
+ scrollTo(0,0)
+ if(list){chatVersion='';refreshChat()}
+ else load()
 }
 $('list').onclick=()=>switchView(true)
 $('cloud').onclick=()=>switchView(false)
 function draw(posts){
  items=[...posts,...examples.map(title=>({title}))]
- $('total').textContent='익명 글 '+posts.length+'개 · 예시 '+examples.length+'개'
- const feed=$('feed')
- feed.replaceChildren()
- items.forEach((p,i)=>{
-   const row=add(feed,'button','')
-   row.className='row'
-   row.style.setProperty('--t',colors[i%colors.length])
-   add(row,'i','')
-   const text=add(row,'span','')
-   add(text,'b',p.title)
-   add(text,'small',p.id?p.nick+' · ♡ '+p.count:'예시 · 제안하기')
-   row.onclick=()=>detail(p)
- })
+ $('total').textContent='아이디어 '+posts.length+'개 · 예시 '+examples.length+'개'
  showView()
 }
+function renderMessages(rows,thread,force=false){
+ const box=$(thread?'replies':'messages')
+ const version=rows.at(-1)?.id||'empty'
+ if(!force&&version===(thread?replyVersion:chatVersion))return
+ const follow=force||!box.children.length||box.scrollHeight-box.clientHeight-box.scrollTop<55
+ const y=box.scrollTop
+ if(thread)replyVersion=version
+ else chatVersion=version
+ box.replaceChildren()
+ if(!rows.length)add(box,'small',thread?'첫 의견을 남겨보세요.':'첫 대화를 시작해 보세요. 짧은 인사도 좋아요.')
+ for(const m of rows){
+  const line=add(box,'div','')
+  if(m.mine)line.className='mine'
+  const when=new Date(m.time).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
+  add(line,'small',(m.mine?'나':'익명 '+m.alias.slice(0,4))+' · '+when)
+  const msg=add(line,'p',m.body)
+  msg.style.background='hsl('+parseInt(m.alias,16)%360+' 72% 90%)'
+ }
+ box.scrollTop=follow?box.scrollHeight:y
+}
+async function request(data){
+ const key=localStorage.hoKey ||= crypto.randomUUID()
+ const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...data})})
+ const result=await r.json()
+ if(!r.ok)throw Error(result.error||'잠시 후 다시 시도해 주세요.')
+ return result
+}
+let generation=0
+async function refreshChat(thread=false,body){
+ const seq=++generation,id=current
+ const target=thread?$('message'):notice
+ try{
+  const rows=await request({room:thread?'bank':'community',id,...(body?{action:'send',body}:{})})
+  if(seq!==generation)return !!body
+  const post=thread&&rows.find(p=>p.id===id)
+  if(thread&&!post)throw Error('삭제된 아이디어입니다.')
+  if(thread){
+    const local=items.find(p=>p.id===id)
+    if(local)local.replies=post.replies
+  }
+  renderMessages(thread?post.replies:rows,thread,!!body)
+  if(body)target.textContent=''
+ }catch(e){if(seq===generation)target.textContent=e.message;return false}
+ return true
+}
+for(const f of [$('talk'),$('reply')])f.onsubmit=async e=>{
+ e.preventDefault()
+ const input=f.querySelector('input'),button=f.querySelector('button'),value=input.value.trim()
+ if(!value||button.disabled)return
+ button.disabled=true
+ if(await refreshChat(f.id==='reply',value)&&input.value.trim()===value)input.value=''
+ button.disabled=false
+}
+setInterval(()=>{
+ if(document.hidden||busy||document.querySelector('.send button:disabled'))return
+ if($('sheet').open)refreshChat(true)
+ else if(listMode&&!document.querySelector('dialog[open]'))refreshChat()
+},8000)
 async function load(data){
  if(busy)return
  busy=true
+ generation++
  $('error').textContent=notice.textContent=''
  if(!items.length)notice.textContent='불러오는 중…'
  try{
-   const key=localStorage.hoKey ||= crypto.randomUUID()
-   const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...data})})
-   const result=await r.json()
-   if(!r.ok)throw Error(result.error||'잠시 후 다시 시도해 주세요.')
+   const result=await request(data)
    if(data?.action==='create')listMode=false
    draw(result)
    if(data?.action==='create'){
@@ -106,15 +166,9 @@ async function load(data){
 }
 form.onsubmit=async e=>{
   e.preventDefault()
-  const f=$('file').files[0]
-  if(f&&(f.size>16384||!f.name.toLowerCase().endsWith('.txt')))return alert('16KB 이하의 TXT 파일을 선택해 주세요.')
-  const fields=Object.fromEntries(new FormData(form))
-  fields.title=fields.title.trim()
-  if(!fields.title)return $('error').textContent='한 줄을 입력해 주세요.'
-  fields.body=fields.body.trim()||fields.title
-  await load({action:'create',...fields,file:f?await f.text():''})
+  await load({action:'create',...Object.fromEntries(new FormData(form))})
 }
-$('refresh').onclick=()=>load()
+$('refresh').onclick=()=>listMode?refreshChat():load()
 async function share(hash){
  const url='https://yeonhojung.vercel.app/playground/'+hash
  try{
@@ -155,7 +209,8 @@ function resize(){
    link.className='bubble'
    link.style.setProperty('--t',colors[i%colors.length])
    add(link,'b',p.title)
-   add(link,'small',p.id?p.nick+' · ♡ '+p.count:'예시 · 제안하기')
+   if(p.id)add(link,'small',p.body)
+   add(link,'small',p.id?'대화 '+(p.replies?.length||0)+' · ♡ '+p.count:'예시 · 제안하기')
    link.onclick=()=>detail(p)
    link.onpointerenter=e=>{if(e.pointerType==='mouse')hold=true}
    link.onpointerleave=()=>hold=false
@@ -196,7 +251,9 @@ for(const dialog of document.querySelectorAll('dialog')){
  dialog.querySelector('.close').onclick=()=>dialog.close()
  dialog.onclose=()=>{
    hold=false
-   if(location.hash)history.replaceState(null,'',location.pathname)
+   if(dialog.id==='editor')form.reset()
+   if(dialog.id==='sheet'){current=null;$('content').replaceChildren();resize()}
+   history.replaceState(null,'',listMode?'#community':'#bank')
  }
  dialog.onclick=e=>{
    const r=dialog.getBoundingClientRect()
@@ -206,8 +263,8 @@ for(const dialog of document.querySelectorAll('dialog')){
 function route(){
  if(location.hash==='#morning')$('journal').showModal()
  if(location.hash==='#write')compose()
- if(location.hash.startsWith('#post-')&&items.length)load()
+ if(location.hash.startsWith('#post-')){listMode=false;load()}
+ else switchView(!['#bank','#write'].includes(location.hash))
 }
 window.onhashchange=route
 route()
-load()
