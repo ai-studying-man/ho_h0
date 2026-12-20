@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>정연호 Jung Yeon Ho · @ho_h0</title>
 <meta property="og:image" content="https://yeonhojung.vercel.app/portrait.webp"><meta name="description" content="정연호의 프로젝트, 출판 도서, 그리고 생각을 나누는 Playground">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gamja+Flower&amp;display=swap">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#9fa7b1;color:#161b20;font:16px/1.44 -apple-system,BlinkMacSystemFont,Arial,'Malgun Gothic',sans-serif;text-align:center;word-break:keep-all}
 main{position:relative;width:min(580px,96%);margin:13px auto 0;min-height:calc(100svh - 13px);background:#dce4e3;border-radius:28px 28px 0 0;padding:clamp(54px,10vh,96px) 28px 26px;display:flex;flex-direction:column;align-items:center}
@@ -95,10 +95,10 @@ details .project-link{position:relative;isolation:isolate;display:flex;align-ite
  #home .card{padding-left:72px}
 }
 #visits{position:absolute;top:15px;left:13px;padding:7px 10px;border-radius:13px;text-align:left;color:#294451;font:600 13px/1.5 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","맑은 고딕",sans-serif;font-variant-numeric:tabular-nums;background:#fff1cf80;transition:background-color .24s,box-shadow .24s,transform .24s}
-#visits>div{white-space:nowrap;min-width:11em;display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+#visits>div{white-space:nowrap}
 #visits em{font-style:normal;color:#152f40;font-weight:750}
-#visits div span{margin:0 2px;color:#758b91;font-weight:400}
-#visits small{display:flex;width:0;min-width:100%;justify-content:space-between;white-space:nowrap;font:500 12px/1.5 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","맑은 고딕",sans-serif;color:#394f57;margin:1px 0 0;letter-spacing:0}
+
+#visits small{display:block;white-space:nowrap;font:500 12px/1.5 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","맑은 고딕",sans-serif;color:#394f57;margin:1px 0 0;letter-spacing:0}
 #visits:is(:hover,:active){background:#fff1cf;box-shadow:0 4px 12px #78551e18;transform:translateY(-1px)}
 @keyframes visitHello{0%,45%{background-color:#fff1cf;box-shadow:0 4px 12px #78551e18}}
 @media(prefers-reduced-motion:no-preference){#visits{animation:visitHello 1.8s ease-out}}
@@ -129,19 +129,19 @@ main{padding-top:max(78px,clamp(54px,10vh,96px))}
 @media(prefers-reduced-motion:reduce){#bioOpen,#bio .bio-line,#bio .bio-line:before,#careerToggle svg{transition:none;transform:none!important}}
 
 #projects summary{text-align:left;padding-left:70px;text-wrap:wrap}
-#bioOpen,#bio,#bio button{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
-#bioOpen{background:#ffed94;color:#473b23;font-size:15px}
+#bioOpen,#bio,#bio button{font-family:"Gamja Flower","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
+#bioOpen{background:#ffed94;color:#473b23;font-size:19px;letter-spacing:.055em;padding-left:.055em}
 #bioOpen:after{border-right-color:#ffed94}
-#bio h2{font-size:22px;font-weight:400;letter-spacing:0}
+#bio h2{font-size:25px;font-weight:400;letter-spacing:.055em}
 #bio header button{font-size:15px}
-#bio .bio-line{font-size:calc(clamp(11px,3.62cqw,15px) + 1px);letter-spacing:-.035em;gap:1.3cqw;padding-inline:1.2cqw}
+#bio .bio-line{font-size:clamp(13px,4.28cqw,18px);letter-spacing:.01em;gap:1.3cqw;padding-inline:1.2cqw}
 #thesisToggle svg{margin-left:auto;width:17px;height:17px;transition:transform .2s}
 #thesisToggle[aria-expanded=true] svg{transform:rotate(180deg)}
 #bio #thesis{padding-left:4cqw;border-left:2px solid #cce5df;margin-left:2.5cqw}
 #bio #thesis a{color:#18588a;text-decoration:underline;text-underline-offset:3px}
 @media(prefers-reduced-motion:no-preference){#thesis:not([hidden]){animation:bioEnter .26s ease-out}}
 </style>
-<main><aside id="visits" aria-label="방문자 수"><div>Today <em id="today">--</em><span>|</span>Total <em id="totalVisits">--</em></div><small aria-label="쓰임받는 사람이 될게요"><span>쓰</span><span>임</span><span>받</span><span>는</span><span>&nbsp;</span><span>사</span><span>람</span><span>이</span><span>&nbsp;</span><span>될</span><span>게</span><span>요</span></small></aside><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
+<main><aside id="visits" aria-label="누적 방문자 수"><div>방문자 : <em id="totalVisits">--</em></div><small>쓸모있는 사람이 되도록</small></aside><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
 <div class="portrait-row"><button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button><button id="bioOpen" aria-haspopup="dialog" aria-controls="bio">깨알소개</button></div>
 <h1>@ho_h0</h1><p id="signature">정연호 Jung Yeon Ho</p>
 <nav aria-label="연락처">
@@ -312,7 +312,7 @@ render()
    if(!r.ok)return
    const data=await r.json()
    const fmt=n=>n.toLocaleString('en-US',{minimumIntegerDigits:2})
-   document.getElementById('today').textContent=fmt(data.today)
+   
    document.getElementById('totalVisits').textContent=fmt(data.total)
    day=date
   }catch{}finally{pending=false}
