@@ -49,12 +49,6 @@ nav button{background:transparent}
 @supports (background-clip:text){#signature{background:linear-gradient(105deg,#153678,#3152c5,#7433b7,#047780,#153678) 0% 50%/240% 100%;background-clip:text;-webkit-background-clip:text;color:transparent}}
 @media(forced-colors:active){#signature{color:CanvasText}}
 
-/* 방문자 */
-#visits{position:absolute;top:15px;left:13px;padding:7px 10px;border-radius:13px;text-align:left;color:var(--sub);font:600 13px/1.5 var(--font);font-variant-numeric:tabular-nums;background:#fff1cf80;transition:background-color .24s var(--ease),box-shadow .24s var(--ease),transform .24s var(--ease)}
-#visits>div{white-space:nowrap}
-#visits em{font-style:normal;color:var(--ink);font-weight:800}
-#visits small{display:block;white-space:nowrap;font:500 12px/1.5 var(--font);color:var(--sub);margin:1px 0 0;letter-spacing:0}
-@keyframes visitHello{0%,45%{background-color:var(--cream);box-shadow:0 4px 12px #78551e18}}
 
 /* 깨알소개 말풍선 (서체 예외) */
 .portrait-row{position:relative;width:98px;height:98px;flex:none}
@@ -176,11 +170,9 @@ dialog button{margin:auto;width:100%}
  .back:hover{background:var(--white)}
  #bioOpen:hover{transform:translateY(-3px) rotate(2deg)}
  #bio .bio-line:hover{background:var(--blue-soft)}
- #visits:hover{background:var(--cream);box-shadow:0 4px 12px #78551e18;transform:translateY(-1px)}
 }
 nav a:active,nav button:active,#share:active,.back:active{background:var(--white)}
 #bioOpen:focus-visible{transform:translateY(-3px) rotate(2deg)}
-#visits:active{background:var(--cream)}
 
 /* ── 반응형 ── */
 @media(max-width:520px){
@@ -189,7 +181,6 @@ nav a:active,nav button:active,#share:active,.back:active{background:var(--white
  #share{top:16px;right:16px}
  summary,.card{padding-right:48px}
  .book{padding-right:16px}
- #visits{top:9px;left:6px}
 }
 @media(max-width:450px){
  #books .book{padding:14px 10px 14px 60px;min-height:98px}
@@ -204,7 +195,6 @@ nav a:active,nav button:active,#share:active,.back:active{background:var(--white
 }
 @media(max-width:355px){
  .book{padding-left:62px;padding-right:23px}.cover{width:46px}.book>.action{right:5px}.card small{font-size:11.5px}
- #visits{font-size:12px}#visits small{font-size:11px}
 }
 
 /* ── 바텀시트 (모바일) ── */
@@ -231,7 +221,6 @@ nav a:active,nav button:active,#share:active,.back:active{background:var(--white
 @media(prefers-reduced-motion:no-preference){
  /* 진입: 사진 → 이름 → 연락처 → 카드 순서로 60ms 간격 */
  .rise{animation:rise .7s var(--ease) backwards;animation-delay:calc(var(--i,0)*60ms)}
- #visits.rise{animation:rise .7s var(--ease) backwards,visitHello 1.8s ease-out}
  .boot section:not([hidden])>*{animation:rise .7s var(--ease) backwards;animation-delay:calc(var(--i,3)*60ms)}
  .boot section>:nth-child(2){--i:4}.boot section>:nth-child(3){--i:5}.boot section>:nth-child(4){--i:6}.boot section>:nth-child(n+5){--i:7}
 
@@ -259,7 +248,7 @@ nav a:active,nav button:active,#share:active,.back:active{background:var(--white
  *,*::before,*::after{transition:none!important;animation:none!important}
 }
 </style>
-<main><aside id="visits" class="rise" style="--i:0" aria-label="누적 방문자 수"><div>방문자 : <em id="totalVisits">--</em></div><small>쓸모있는 사람이 되도록</small></aside><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
+<main><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
 <div class="portrait-row rise" style="--i:0"><button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button><button id="bioOpen" aria-haspopup="dialog" aria-controls="bio">깨알소개</button></div>
 <h1 class="rise" style="--i:1">@ho_h0</h1><p id="signature" class="rise" style="--i:1">정연호 Jung Yeon Ho</p>
 <nav class="rise" style="--i:2" aria-label="연락처">
@@ -513,47 +502,6 @@ setTimeout(()=>root.classList.remove('boot'),1400)
  }
  document.getElementById('openLaw').onclick=()=>openGuide(false)
  document.getElementById('openExtension').onclick=()=>openGuide(true)
-})()
-</script><script>
-(()=>{
- const counter=document.getElementById('totalVisits')
- const cacheKey='profileLastConfirmedTotal'
- const fmt=n=>n.toLocaleString('en-US',{minimumIntegerDigits:2})
- let id,pending=false,cached=false
- try{
-   const previous=Number(localStorage.getItem(cacheKey))
-   if(Number.isSafeInteger(previous)&&previous>0){
-     counter.textContent=fmt(previous)
-     counter.title='마지막 확인 수치 · 갱신 중'
-     cached=true
-   }
- }catch{}
- async function count(){
-  if(document.hidden||pending)return
-  pending=true
-  const control=new AbortController()
-  const timeout=setTimeout(()=>control.abort(),30000)
-  try{
-   // 새로고침·재접속마다 새 ID를 만들고 자동 조회와 재시도에는 같은 ID를 쓴다.
-   if(!id)id=crypto.randomUUID()
-   const r=await fetch('/api/visits',{signal:control.signal,cache:'no-store',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})
-   if(!r.ok)throw Error()
-   const data=await r.json()
-   if(!Number.isSafeInteger(data.total)||data.total<1)throw Error()
-   counter.textContent=fmt(data.total)
-   counter.title='누적 방문 횟수 · 재방문 포함'
-   try{localStorage.setItem(cacheKey,String(data.total))}catch{}
-   cached=true
-  }catch{
-   counter.title=cached?'마지막 확인 수치 · 갱신 지연':'집계 연결 지연'
-   if(!cached)counter.textContent='조회 중'
-  }finally{clearTimeout(timeout);pending=false}
- }
- document.addEventListener('visibilitychange',count)
- window.addEventListener('pageshow',e=>{if(e.persisted)count()})
- window.addEventListener('focus',count)
- setInterval(count,5000)
- count()
 })()
 </script><dialog id="bio" class="sheet" aria-labelledby="bioTitle">
 <header><h2 id="bioTitle">깨알소개</h2><form method="dialog"><button autofocus>닫기</button></form></header>
