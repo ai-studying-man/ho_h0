@@ -477,7 +477,7 @@ setTimeout(()=>root.classList.remove('boot'),1400)
   if(document.hidden||pending)return
   pending=true
   const control=new AbortController()
-  const timeout=setTimeout(()=>control.abort(),9000)
+  const timeout=setTimeout(()=>control.abort(),30000)
   try{
    // 새로고침·재접속마다 새 ID를 만들고 자동 조회와 재시도에는 같은 ID를 쓴다.
    if(!id)id=crypto.randomUUID()
