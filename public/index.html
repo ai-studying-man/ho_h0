@@ -479,16 +479,14 @@ setTimeout(()=>root.classList.remove('boot'),1400)
   const control=new AbortController()
   const timeout=setTimeout(()=>control.abort(),9000)
   try{
-   if(!id){
-    try{id=localStorage.getItem('profileVisitorId')||crypto.randomUUID();localStorage.setItem('profileVisitorId',id)}
-    catch{id=crypto.randomUUID()}
-   }
+   // 새로고침·재접속마다 새 ID를 만들고 자동 조회와 재시도에는 같은 ID를 쓴다.
+   if(!id)id=crypto.randomUUID()
    const r=await fetch('/api/visits',{signal:control.signal,cache:'no-store',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})
    if(!r.ok)throw Error()
    const data=await r.json()
    if(!Number.isSafeInteger(data.total)||data.total<1)throw Error()
    counter.textContent=fmt(data.total)
-   counter.title='누적 방문자 수'
+   counter.title='누적 방문 횟수 · 재방문 포함'
    try{localStorage.setItem(cacheKey,String(data.total))}catch{}
    cached=true
   }catch{
@@ -497,7 +495,6 @@ setTimeout(()=>root.classList.remove('boot'),1400)
   }finally{clearTimeout(timeout);pending=false}
  }
  document.addEventListener('visibilitychange',count)
- // 동일한 방문 ID를 유지해 서버의 일별 중복 방지 규칙을 그대로 사용한다.
  window.addEventListener('pageshow',e=>{if(e.persisted)count()})
  window.addEventListener('focus',count)
  setInterval(count,5000)
