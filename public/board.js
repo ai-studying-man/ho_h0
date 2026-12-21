@@ -126,11 +126,27 @@ for(const f of [$('talk'),$('reply')])f.onsubmit=async e=>{
  if(await refreshChat(f.id==='reply',value)&&input.value.trim()===value)input.value=''
  button.disabled=false
 }
-setInterval(()=>{
- if(document.hidden||busy||document.querySelector('.send button:disabled'))return
- if($('sheet').open)refreshChat(true)
- else if(listMode&&!document.querySelector('dialog[open]'))refreshChat()
-},8000)
+// Read only on navigation, explicit refresh or submission.
+const replyRefresh=add($('thread').querySelector('h3'),'button','댓글 새로고침')
+replyRefresh.type='button'
+replyRefresh.style.marginLeft='10px'
+async function manualRefresh(button,thread){
+ if(button.disabled||busy||document.querySelector('.send button:disabled'))return
+ button.disabled=true
+ const label=button.textContent
+ button.textContent='조회 중…'
+ try{
+  if(thread||listMode){
+   const target=thread?$('message'):notice
+   target.textContent=''
+   await refreshChat(thread)
+  }else await load()
+ }finally{
+  button.textContent=label
+  button.disabled=false
+ }
+}
+replyRefresh.onclick=()=>manualRefresh(replyRefresh,true)
 async function load(data){
  if(busy)return
  busy=true
@@ -169,7 +185,7 @@ form.onsubmit=async e=>{
   e.preventDefault()
   await load({action:'create',...Object.fromEntries(new FormData(form))})
 }
-$('refresh').onclick=()=>listMode?refreshChat():load()
+$('refresh').onclick=()=>manualRefresh($('refresh'),false)
 async function share(hash){
  const url='https://yeonhojung.vercel.app/playground/'+hash
  try{
