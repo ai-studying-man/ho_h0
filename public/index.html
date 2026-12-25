@@ -1,6 +1,16 @@
 <!doctype html><html lang="ko" class="boot"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#9fa7b1">
 <title>정연호 Jung Yeon Ho · @ho_h0</title>
-<meta property="og:image" content="https://yeonhojung.vercel.app/portrait.webp"><meta name="description" content="정연호의 프로젝트, 출판 도서, 그리고 생각을 나누는 Playground">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yeonhojung.vercel.app/">
+<meta property="og:title" content="정연호 · 프로필 보기">
+<meta property="og:description" content="직접 만든 AI 프로젝트와 쓴 책, 일상의 생각을 만나보세요.">
+<meta property="og:image" content="https://yeonhojung.vercel.app/profile-share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="정연호 @ho_h0 · AI 프로젝트와 글쓰기 · 프로필 보기">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yeonhojung.vercel.app/profile-share.jpg">
+<meta name="description" content="정연호의 프로젝트, 출판 도서, 그리고 생각을 나누는 Playground">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -128,6 +138,9 @@ dialog button{margin:auto;width:100%}
 .grabber{display:none}
 
 /* 연락처 */
+#shareMenu{width:min(340px,92vw);padding:20px}
+#shareMenu button{margin-top:10px;min-height:46px}
+#shareKakao{background:var(--kakao);color:#191919;font-weight:700}
 #contact{width:min(350px,94vw);padding:22px}
 #contact p{color:var(--sub)}
 #contact strong{display:block;margin:12px 0 18px;font-size:19px;user-select:all}
@@ -308,6 +321,8 @@ for(const link of document.querySelectorAll('.project-link')){
 }
 </script>
 <dialog><img src="/portrait.webp" alt="정연호"><form method="dialog"><button>닫기</button></form></dialog>
+<dialog id="shareMenu" aria-label="프로필 공유"><b>프로필 공유</b>
+<button id="shareKakao">카카오톡으로 공유</button><button id="shareOther">다른 앱으로 공유</button><button id="shareCopy">링크 복사</button><form method="dialog"><button>닫기</button></form></dialog>
 <dialog id="contact" class="sheet" aria-label="연락처"><p></p><strong></strong><button id="copyID">복사하기</button><div id="mailSlot"></div><form method="dialog"><button>닫기</button></form></dialog>
 <script defer src="/gsap.min.js"></script>
 <script>
@@ -349,13 +364,44 @@ function contact(mail){
 q('#mail').onclick=()=>contact(true)
 q('#kakao').onclick=()=>contact(false)
 q('#photo').onclick=()=>q('dialog').showModal()
-q('#share').onclick=async()=>{
+const shareNative=async()=>{
  const url='https://yeonhojung.vercel.app/'+location.hash
  try{
  if(navigator.share)return await navigator.share({title:document.title,url})
  await navigator.clipboard.writeText(url)
  toast('링크를 복사했어요')
  }catch(e){if(e.name!=='AbortError')prompt('공유 링크',url)}
+}
+const profileUrl='https://yeonhojung.vercel.app/'
+const kakaoKey='__PUBLIC_KAKAO_JS_KEY__'
+const menu=q('#shareMenu')
+q('#share').onclick=shareNative
+if(/^[a-f0-9]{32}$/i.test(kakaoKey)){
+ const sdk=document.createElement('script')
+ sdk.src='https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js'
+ sdk.onload=()=>{
+  if(!window.Kakao?.Share)return
+  if(!Kakao.isInitialized())Kakao.init(kakaoKey)
+  q('#share').onclick=()=>menu.showModal()
+  q('#shareOther').hidden=!navigator.share
+  q('#shareOther').onclick=()=>{menu.close();shareNative()}
+  q('#shareCopy').onclick=async()=>{
+   menu.close()
+   try{await navigator.clipboard.writeText(profileUrl);toast('링크를 복사했어요')}
+   catch{prompt('공유 링크',profileUrl)}
+  }
+  q('#shareKakao').onclick=()=>{
+   const link={webUrl:profileUrl,mobileWebUrl:profileUrl}
+   try{
+    Kakao.Share.sendDefault({objectType:'feed',content:{
+     title:'정연호 · @ho_h0',description:'직접 만든 AI 프로젝트와 쓴 책, 일상의 생각을 만나보세요.',
+     imageUrl:profileUrl+'kakao-profile.jpg',imageWidth:353,imageHeight:451,link
+    },buttons:[{title:'프로필 보기',link}]})
+    menu.close()
+   }catch{toast('카카오톡 공유가 어려워요. 링크 복사를 이용해 주세요.')}
+  }
+ }
+ document.head.append(sdk)
 }
 // 브라우저 뒤로가기 제스처에는 별도의 화면 전환을 겹치지 않는다.
 const root=document.documentElement
