@@ -380,8 +380,9 @@ if(/^[a-f0-9]{32}$/i.test(kakaoKey)){
  const sdk=document.createElement('script')
  sdk.src='https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js'
  sdk.onload=()=>{
-  if(!window.Kakao?.Share)return
+  if(!window.Kakao)return
   if(!Kakao.isInitialized())Kakao.init(kakaoKey)
+  if(!Kakao.Share?.sendDefault)return
   q('#share').onclick=()=>menu.showModal()
   q('#shareOther').hidden=!navigator.share
   q('#shareOther').onclick=()=>{menu.close();shareNative()}
