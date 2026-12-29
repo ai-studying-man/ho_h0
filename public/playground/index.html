@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/playground/app.webmanifest"><meta name="theme-color" content="#ffffff"><title>자유 채팅방 · Playground</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/playground/app.webmanifest"><meta name="theme-color" content="#ffffff"><title>자유 채팅방 · 정연호</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 *{box-sizing:border-box}body{margin:0;color:#191f28;background:#fff;font:16px/1.6 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em;word-break:keep-all}a,button{cursor:pointer;color:inherit;font:inherit;text-decoration:none}button{border:0;background:#f2f4f6;font-size:14px;padding:11px 16px;border-radius:12px;font-weight:600}button:hover,button[aria-pressed=true]{color:#196ad8;background:#eaf3ff}.blue{color:white;background:#1673ea}header{position:sticky;z-index:2;top:0;background:#ffffffed;backdrop-filter:blur(20px);border-bottom:1px solid #f0f1f4}header div,main{width:min(740px,90%);margin:auto}header div{display:flex;align-items:center;gap:10px;height:72px}header img{border-radius:50%;object-fit:cover;object-position:50% 30%;height:32px;width:32px}header b{font-size:19px;letter-spacing:-.8px}header button{margin-left:auto}main{padding:58px 0 110px}h1{font-size:clamp(32px,5vw,46px);letter-spacing:-.055em;line-height:1.24;margin:12px 0}p{color:#596373;margin:0 0 26px}small,#notice{color:#687484;font-size:14px}nav{display:flex;gap:24px;border-bottom:1px solid #e6e8eb;margin:24px 0 10px}nav a{padding:12px 0;color:#727c88;font-weight:600}nav .active{color:#161b22;border-bottom:2px solid}article{overflow-wrap:anywhere;padding:30px 0;border-bottom:1px solid #edf0f3}article b{display:block;font-size:23px;letter-spacing:-.04em;line-height:1.4;margin:8px 0}article p{white-space:pre-wrap;line-height:1.87}article a:hover{color:#176ee1}article button{margin:8px 7px 0 0}article a[download]{display:block;color:#1264c8}.preview p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}.reading b{font-size:32px;margin:16px 0 32px}.reading p{font-size:18px;color:#303b49}.back{color:#1673ea;font-weight:600}input,textarea{font:inherit;display:block;width:100%;padding:14px 0;border:0;border-bottom:1px solid #edf0f2;background:transparent;margin-bottom:12px}textarea{resize:vertical;min-height:240px}input[name=title]{font-size:25px;font-weight:700}form button{margin:20px 8px 0 0}#refresh{margin-top:24px}#notice{margin:18px 0}#notice:empty{display:none}#notice:not(:empty){padding:22px 0}body:has(#top:not([hidden])){background:radial-gradient(ellipse at 10% 62%,#ddeaff,transparent 58%),radial-gradient(ellipse at 95% 56%,#e2f7f6,transparent 60%),linear-gradient(#fff,#f2f4ff);min-height:100svh}
@@ -75,91 +75,65 @@ main:has(#top:not([hidden])){padding:16px 12px 24px;width:min(100%,680px);margin
 #top #intro{word-break:keep-all;margin:6px auto 12px;width:100%}
 #chat{position:relative}#latest{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#176deb;color:white;border-radius:18px;padding:8px 16px}
 #notice:empty,[hidden]{display:none!important}
-</style>
-<header><div><a href="/" aria-label="프로필"><img src="/portrait.webp" alt=""></a><a href="/playground/"><b>Playground</b></a></div></header>
-<main>
-<div id="top"><small>Playground</small><h1>자유 채팅방</h1><p id="intro">AI로 그동안 만들었던 서비스, 링크 마음껏 남겨주세요.<br>“이런 서비스 있으면 좋겠다” 등 자유로운 의견, 여러분의 응원이 필요합니다.</p></div>
+main:has(#top:not([hidden])){padding:calc(18px + env(safe-area-inset-top)) 16px 16px;text-align:left}
+#top,#top h1,#top #intro{text-align:left}#top h1{font-size:26px}#top #intro{font-size:clamp(12px,3.6vw,15px)}
+#sky{position:relative;isolation:isolate;overflow:auto;height:clamp(240px,calc(100dvh - 285px),610px);border-radius:26px;padding:34px 6%;background:radial-gradient(circle at 85% 13%,#fff9d8 0 22px,transparent 23px),linear-gradient(#cce6ff,#e6f4ff 65%,#fff1e7)}
+#sky:before,#sky:after{content:"";position:absolute;z-index:-1;width:135px;height:42px;border-radius:60px;background:#ffffff85;box-shadow:30px -18px 0 -5px #ffffff75;top:15%;left:-25px;animation:float 13s ease-in-out infinite alternate}
+#sky:after{top:73%;left:76%;animation-delay:-6s}
+#empty{position:absolute;inset:45% 0 auto;text-align:center;color:#455f80;font-size:14px}
+#sky p{position:relative;isolation:isolate;width:fit-content;max-width:86%;border-radius:32px;padding:14px 21px;margin:16px 0 54px;background:white;color:#273951;box-shadow:0 10px 26px #4582bb1c;overflow-wrap:anywhere;animation:float 7s ease-in-out infinite alternate}
+#sky p:before{content:"";position:absolute;z-index:-1;top:-14px;left:20%;width:42px;height:35px;background:white;border-radius:50%;box-shadow:25px 5px white}
+#sky p:nth-child(even){margin-left:auto;animation-direction:alternate-reverse;animation-duration:9s}
+#sky p:hover,#sky p:focus-within{animation-play-state:paused}
+#sky a{color:#125fc7;text-decoration:underline;text-underline-offset:3px}
+@keyframes float{from{transform:translate(-9px,8px)}to{transform:translate(12px,-8px)}}
+@media(prefers-reduced-motion:reduce){#sky p,#sky:before,#sky:after{animation:none}}
+#talk{width:100%;max-width:none}#talk button{padding:10px;font-size:14px}#notice{text-align:center}
+@media(max-width:370px){#talk{flex-direction:column}#talk input,#talk button{width:100%}}
+</style><main>
+<div id="top"><h1>자유 채팅방</h1><p id="intro">AI 도구를 통한 서비스, 링크 자유롭게 남겨주세요<br>이 공간 들어오신 모두 다 행복하세요 🧑‍💻</p></div>
+<div id="sky" aria-live="polite"><span id="empty">☁️　첫 메시지를 띄워 보세요</span></div>
+<form class="send" id="talk"><input required maxlength="200" aria-label="메시지" placeholder="메시지나 링크 남기기" autocomplete="off"><button class="blue">정연호에게 보내기</button></form>
 <div id="notice" role="status"></div>
-<section id="chat"><div id="messages" class="messages" role="log" aria-label="자유 대화" tabindex="0"></div><button hidden id="latest">새 대화 ↓</button></section>
-<form class="send" id="talk"><input required maxlength="200" aria-label="메시지" placeholder="메시지나 링크 남기기" autocomplete="off"><button class="blue">전송</button></form>
-<small class="rules">누구나 볼 수 있는 익명 대화입니다. 개인정보나 비공개 자료는 올리지 마세요.</small>
+<small class="rules">익명으로 전달되며 정연호만 받아봐요. 내 화면의 구름은 새로고침하면 사라져요.</small>
 <dialog id="journal"><button class="close">닫기</button><article class="reading"><small>프로젝트 이야기　·　정연호</small><b>매일 아침 6시 30분, 뉴스를 모으는 일</b>
 <p>방위사업 소식을 챙기려면 방위사업청 보도자료도 보고, 국방부와 국방일보에 올라온 기사도 살펴야 합니다. 매일 같은 곳을 찾아다니는 일부터 줄여 보기로 했습니다.</p>
 <p>DAPA NEWS는 구글 뉴스 RSS에서 기사를 모읍니다. 파이썬으로 출처와 주제에 따라 분류한 뒤, 매일 아침 6시 30분에 텔레그램으로 보내도록 설정했습니다.</p>
 <p>아침에 채널을 열면 여러 곳에 흩어져 있던 소식을 한 번에 훑어보고, 관심 있는 기사부터 골라 읽을 수 있습니다.</p>
 <a class="back" href="https://t.me/dapa_news">DAPA NEWS 열기 ↗</a><br><button id="copy">글 공유</button></article></dialog>
 <footer><a href="#morning">정연호의 기록</a>　·　<a href="/" style="display:inline-flex;align-items:center;min-height:44px;background:white;padding:0 14px;border-radius:22px">← 프로필로 돌아가기</a></footer></main><script type="module">
-const $=id=>document.getElementById(id),box=$('messages'),form=$('talk'),input=form.querySelector('input'),button=form.querySelector('button')
-let last,previous,reading=false,loading=false,sending=false,initialized=false
-const seen=new Set()
-function line(m){
- const div=document.createElement('div'),label=document.createElement('small'),p=document.createElement('p')
- if(m.mine)div.className='mine'
- label.textContent=(m.mine?'나':'익명 '+m.alias.slice(0,4))+' · '+new Date(m.time).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
- for(const part of m.body.split(/(https?:[^\s<>"']+)/gi)){
-   if(/^https?:\/\//i.test(part)){
-     try{
-       const url=new URL(part),a=document.createElement('a')
-       a.href=url.href;a.textContent=part;a.target='_blank';a.rel='noopener noreferrer nofollow ugc'
-       p.append(a);continue
-     }catch{}
-   }
-   p.append(part)
+const $=id=>document.getElementById(id),form=$('talk'),input=form.querySelector('input'),button=form.querySelector('button')
+function cloud(value){
+ const p=document.createElement('p')
+ const pattern=/(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s<>"']*)?/gi
+ let index=0
+ for(const m of value.matchAll(pattern)){
+   if(m.index&&/[\w@:/.-]/.test(value[m.index-1]))continue
+   const s=m[0].replace(/[.,!?;:，。）)\]}]+$/,'')
+   try{
+     const url=new URL(/^https?:/i.test(s)?s:'https://'+s)
+     if(!['https:','http:'].includes(url.protocol)||url.username||url.password)continue
+     const a=document.createElement('a')
+     a.href=url.href;a.textContent=s;a.target='_blank';a.rel='noopener noreferrer nofollow ugc'
+     p.append(value.slice(index,m.index),a);index=m.index+s.length
+   }catch{}
  }
- div.append(label,p);return div
-}
-function bottom(){box.scrollTop=box.scrollHeight;$('latest').hidden=true}
-$('latest').onclick=bottom
-async function read(archive,body){
- if(archive?loading:(!body&&reading))return
- if(archive)loading=true
- else if(!body)reading=true
- const cursor=last
- try{
-   const key=localStorage.hoKey ||= crypto.randomUUID()
-   const response=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({key,room:'community',paged:true,archive,since:archive?undefined:cursor,...(body?{action:'send',body}:{})})})
-   const data=await response.json()
-   if(!response.ok)throw Error(data.error)
-   if(!archive&&!body&&cursor!==last)return
-   const rows=Array.isArray(data)?data:data.rows
-   const near=box.scrollHeight-box.clientHeight-box.scrollTop<60
-   const old=box.scrollHeight
-   const frag=document.createDocumentFragment()
-   for(const m of rows)if(!seen.has(m.id)){frag.append(line(m));seen.add(m.id)}
-   const added=frag.childElementCount
-   if(added)$('empty')?.remove()
-   if(archive){
-     previous=data.previous;box.prepend(frag);box.scrollTop+=box.scrollHeight-old
-   }else{
-     if(!initialized||(!seen.size))previous=data.previous
-     box.append(frag)
-     if(rows.length)last=rows.at(-1).id
-     if(!seen.size&&!$('empty')){const e=document.createElement('small');e.id='empty';e.textContent='첫 대화를 시작해 보세요.';box.append(e)}
-     if(near||body||!initialized)bottom()
-     else if(added)$('latest').hidden=false
-     initialized=true
-   }
-   if(body||!$('notice').dataset.send){$('notice').textContent='';delete $('notice').dataset.send}
-   return true
- }catch(e){
-   if(body)$('notice').dataset.send='1'
-   if(body||!$('notice').dataset.send)$('notice').textContent=body?'전송을 확인하지 못했어요. 대화를 확인한 뒤 다시 시도해 주세요.':'대화를 다시 연결하고 있어요.'
- }finally{if(archive)loading=false;else if(!body)reading=false}
-}
-box.onscroll=()=>{
- if(box.scrollTop<60&&previous)read(previous)
- if(box.scrollHeight-box.scrollTop-box.clientHeight<55)$('latest').hidden=true
+ p.append(value.slice(index));$('empty')?.remove();$('sky').prepend(p);$('sky').scrollTop=0
 }
 form.onsubmit=async e=>{
  e.preventDefault()
- const value=input.value.trim()
- if(!value||sending)return
- sending=button.disabled=true
- if(await read(null,value)&&input.value.trim()===value)input.value=''
- sending=button.disabled=false
+ const body=input.value.trim()
+ if(!body||button.disabled)return
+ button.disabled=true;$('notice').textContent='보내는 중…'
+ try{
+   const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({key:crypto.randomUUID(),room:'inbox',action:'send',body})})
+   const data=await r.json()
+   if(!r.ok||data.ok!==true){$('notice').textContent=data.error||'저장을 확인하지 못했어요.';return}
+   cloud(body);if(input.value.trim()===body)input.value=''
+   $('notice').textContent='정연호에게 익명으로 보냈어요.'
+ }catch{$('notice').textContent='전달 여부를 확인하지 못했어요. 연결을 확인해 주세요.'}
+ finally{button.disabled=false}
 }
-function sync(){if(!document.hidden&&!sending)read()}
-sync();setInterval(sync,5000);document.addEventListener('visibilitychange',sync)
 function journal(){if(location.hash==='#morning'&&!$('journal').open)$('journal').showModal()}
 $('journal').querySelector('.close').onclick=()=>$('journal').close()
 $('journal').onclose=()=>history.replaceState(null,'',location.pathname)
