@@ -18,8 +18,11 @@ export default async function handler(req,res){
   const derive=salt=>scryptSync(pin,salt,32)
   let denied=false
   try{
-    const result=await get(path,{access:'private',useCache:false})
+    const {archive,since,paged}=req.body
+    if(archive&&(!chat||action||typeof archive!=='string'||!/^[a-f0-9-]{36}$/.test(archive)))return fail(400,'잘못된 조회입니다.')
+    const result=await get(archive?'chat-pages/'+archive+'.json':path,{access:'private',useCache:false})
     const posts=result?await new Response(result.stream).json():[]
+    if(archive&&!result)return fail(404,'이전 대화를 찾을 수 없습니다.')
     if(action){
       if(action==='send'){
         if(!line(body,200)||!clean(body))return fail(400,'욕설과 비방을 제외하고 한 줄로 작성해 주세요.')
@@ -53,11 +56,22 @@ export default async function handler(req,res){
         else if(action==='like')p.likes=p.likes.includes(user)?p.likes.filter(x=>x!==user):[...p.likes,user]
         else return fail(403,'권한이 없습니다.')
       }
+      // Publish an immutable page before atomically moving the live head.
+      if(chat&&posts.length>300){
+        const page=randomUUID()
+        const older=posts.splice(0,posts.length-100)
+        await put('chat-pages/'+page+'.json',JSON.stringify(older),{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'application/json'})
+        posts[0].previous=page
+      }
       const data=JSON.stringify(posts)
       if(Buffer.byteLength(data)>2000000||posts.length>(chat?3000:200))return fail(409,'게시판 저장 공간이 가득 찼습니다.')
       await put(path,data,{access:'private',addRandomSuffix:false,contentType:'application/json',...(result?{allowOverwrite:true,ifMatch:result.blob.etag}:{allowOverwrite:false})})
     }
     if(denied)return fail(403,'비밀번호가 일치하지 않습니다.')
+    if(chat&&paged){
+      const offset=since?posts.findIndex(m=>m.id===since):-1
+      return res.json({previous:posts[0]?.previous||null,rows:posts.slice(offset+1).map(publicMessage)})
+    }
     if(chat)return res.json(posts.map(publicMessage))
     res.json(posts.map(p=>({id:p.id,title:p.title,body:p.body,time:p.time,file:p.file,nick:'익명',mine:p.owner===user,protected:!!p.verifier,count:p.likes.length,liked:p.likes.includes(user),replies:(p.replies||[]).map(publicMessage)})))
   }catch(e){console.error(e.name);return fail(503,'저장소를 확인할 수 없습니다. 새로고침 후 다시 시도해 주세요.')}
