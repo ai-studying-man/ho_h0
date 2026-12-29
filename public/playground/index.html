@@ -95,17 +95,12 @@ main:has(#top:not([hidden])){padding:calc(18px + env(safe-area-inset-top)) 16px 
 #sky{overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom}
 #older{display:block;margin:auto;background:#ffffffb0;color:#285280}
 </style><main>
-<div id="top"><h1>자유 채팅방</h1><p id="intro">AI 도구를 통한 서비스, 링크 자유롭게 남겨주세요<br>이 공간 들어오신 모두 다 행복하세요 🧑‍💻</p></div>
+<div id="top"><h1>자유 채팅방</h1><button id="mailOpen" aria-label="메시지함" title="메시지함">💬</button><p id="intro">AI 도구를 통한 서비스, 링크 자유롭게 남겨주세요<br>이 공간 들어오신 모두 다 행복하세요 🧑‍💻</p></div>
 <div id="sky" aria-live="polite"><span id="empty">☁️　첫 메시지를 띄워 보세요</span></div>
-<form class="send" id="talk"><input required maxlength="200" aria-label="메시지" placeholder="메시지나 링크 남기기" autocomplete="off"><button class="blue">정연호에게 보내기</button></form>
+<form class="send" id="talk"><input required maxlength="200" aria-label="메시지" placeholder="메시지나 링크 남기기" autocomplete="off"><button class="blue">보내기</button></form>
 <div id="notice" role="status"></div>
-<small class="rules">익명으로 전달되며 정연호만 받아봐요. 이 브라우저에서 보낸 글만 다시 볼 수 있어요.</small>
-<dialog id="journal"><button class="close">닫기</button><article class="reading"><small>프로젝트 이야기　·　정연호</small><b>매일 아침 6시 30분, 뉴스를 모으는 일</b>
-<p>방위사업 소식을 챙기려면 방위사업청 보도자료도 보고, 국방부와 국방일보에 올라온 기사도 살펴야 합니다. 매일 같은 곳을 찾아다니는 일부터 줄여 보기로 했습니다.</p>
-<p>DAPA NEWS는 구글 뉴스 RSS에서 기사를 모읍니다. 파이썬으로 출처와 주제에 따라 분류한 뒤, 매일 아침 6시 30분에 텔레그램으로 보내도록 설정했습니다.</p>
-<p>아침에 채널을 열면 여러 곳에 흩어져 있던 소식을 한 번에 훑어보고, 관심 있는 기사부터 골라 읽을 수 있습니다.</p>
-<a class="back" href="https://t.me/dapa_news">DAPA NEWS 열기 ↗</a><br><button id="copy">글 공유</button></article></dialog>
-<footer><a href="#morning">정연호의 기록</a>　·　<a href="/" style="display:inline-flex;align-items:center;min-height:44px;background:white;padding:0 14px;border-radius:22px">← 프로필로 돌아가기</a></footer></main><script type="module">
+<small class="rules">익명으로 전달되며 정연호님에게만 전달됩니다</small>
+<footer><a href="/" style="display:inline-flex;align-items:center;min-height:44px;background:white;padding:0 14px;border-radius:22px">← 프로필로 돌아가기</a></footer></main><script type="module">
 const $=id=>document.getElementById(id),form=$('talk'),input=form.querySelector('input'),button=form.querySelector('button')
 const seen=new Set(),sky=$('sky'),older=document.createElement('button')
 older.id='older';older.textContent='이전 메시지 보기';older.hidden=true;sky.append(older)
@@ -161,9 +156,65 @@ async function historyPage(){
 older.onclick=historyPage
 sky.onscroll=()=>{if(!older.hidden&&!older.disabled&&!button.disabled&&sky.scrollTop+sky.clientHeight>sky.scrollHeight-70)historyPage()}
 historyPage()
-function journal(){if(location.hash==='#morning'&&!$('journal').open)$('journal').showModal()}
-$('journal').querySelector('.close').onclick=()=>$('journal').close()
-$('journal').onclose=()=>history.replaceState(null,'',location.pathname)
-$('copy').onclick=async()=>{const url=location.origin+location.pathname+'#morning';try{await navigator.clipboard.writeText(url);$('copy').textContent='복사 완료'}catch{prompt('글 링크',url)}}
-window.addEventListener('hashchange',journal);journal()
+</script><style>
+#top{position:relative}#top h1{padding-right:48px}#mailOpen{position:absolute;right:0;top:-6px;font-size:21px;width:44px;height:44px;padding:0;background:#ffffffcc;border-radius:50%}
+#mailBox{width:min(420px,90vw);max-height:78dvh;background:white;color:#202b3a;padding:22px;text-align:left;overflow:auto}
+#mailBox::backdrop{background:#12203e55}
+#mailBox button{background:#edf4ff;color:#1858b6;padding:10px 14px;border-radius:13px;font-size:14px;width:auto;height:auto}
+#mailClose{float:right}
+#mailLogin{clear:both;padding-top:18px}
+#mailPin{display:block;box-sizing:border-box;width:100%;padding:12px;border:1px solid #cedaea;border-radius:12px;font-size:22px;letter-spacing:10px;margin:12px 0}
+#mailBox p{padding:16px 0;border-bottom:1px solid #e7edf5;overflow-wrap:anywhere;line-height:1.65;font-size:15px}
+#mailBox small{display:block;color:#66768b}#mailBox a{color:#1764ca;text-decoration:underline}
+</style>
+<dialog id="mailBox" aria-label="관리자 메시지함"><button id="mailClose">닫기</button><h2>💬 메시지함</h2>
+<form id="mailLogin"><label>숫자 4자리를 입력하세요<input id="mailPin" autofocus required type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"></label><button>열기</button></form>
+<div role="status" id="mailStatus"></div><div id="mailRows"></div><button id="mailMore" hidden>더 보기</button></dialog>
+<script type="module">
+const el=id=>document.getElementById('mail'+id),d=el('Box'),login=el('Login'),field=el('Pin'),rows=el('Rows'),more=el('More'),status=el('Status')
+let pin='',generation=0
+function clearMail(){
+ generation++;pin='';field.value='';rows.replaceChildren();more.hidden=true;login.hidden=false;status.textContent='';login.querySelector('button').disabled=false;more.disabled=false
+}
+el('Open').onclick=()=>{clearMail();d.showModal();field.focus()}
+el('Close').onclick=()=>d.close()
+d.onclose=clearMail
+window.addEventListener('pagehide',()=>{d.close();clearMail()})
+function render({body:value,time}){
+ const p=document.createElement('p'),stamp=document.createElement('small')
+ stamp.textContent=new Date(time).toLocaleString('ko-KR')
+ p.append(stamp)
+ const pattern=/(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s<>"']*)?/gi
+ let index=0
+ for(const m of value.matchAll(pattern)){
+   if(m.index&&/[\w@:/.-]/.test(value[m.index-1]))continue
+   const s=m[0].replace(/[.,!?;:，。）)\]}]+$/,'')
+   try{
+     const url=new URL(/^https?:/i.test(s)?s:'https://'+s)
+     if(!['https:','http:'].includes(url.protocol)||url.username||url.password)continue
+     const a=document.createElement('a')
+     a.href=url.href;a.textContent=s;a.target='_blank';a.rel='noopener noreferrer nofollow ugc'
+     p.append(value.slice(index,m.index),a);index=m.index+s.length
+   }catch{}
+ }
+ p.append(value.slice(index))
+ rows.append(p)
+}
+async function read(){
+ const current=generation
+ login.querySelector('button').disabled=more.disabled=true
+ status.textContent='불러오는 중…'
+ try{
+ const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(25000),body:JSON.stringify({key:crypto.randomUUID(),room:'inbox',action:'admin',pin,offset:rows.childElementCount})})
+ const data=await r.json()
+ if(current!==generation||!d.open)return
+ if(!r.ok){status.textContent=data.error;field.value='';field.focus();return}
+ login.hidden=true;field.value=''
+ data.rows.forEach(render)
+ more.hidden=!data.more;status.textContent=rows.childElementCount?'':'받은 메시지가 없습니다.'
+ }catch{if(current===generation)status.textContent='연결을 확인하고 다시 시도해 주세요.'}
+ finally{if(current===generation)login.querySelector('button').disabled=more.disabled=false}
+}
+login.onsubmit=e=>{e.preventDefault();pin=field.value;read()}
+more.onclick=read
 </script></html>
