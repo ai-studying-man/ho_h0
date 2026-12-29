@@ -1,4 +1,4 @@
-import {get,put} from '@vercel/blob'
+import {get,put,list as listBlobs} from '@vercel/blob'
 import {randomUUID,createHash,randomBytes,scryptSync,timingSafeEqual} from 'node:crypto'
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store')
@@ -16,12 +16,56 @@ export default async function handler(req,res){
   const now=Date.now()
   if(chat)return fail(410,'공개 채팅이 종료되었습니다.')
   if(room==='inbox'){
-    if(action!=='send'||req.body.archive)return fail(403,'조회할 수 없습니다.')
-    if(!line(body,200)||!clean(body))return fail(400,'욕설과 비방을 제외하고 200자 이내로 작성해 주세요.')
+    const access={access:'private',useCache:false}
+    const write={access:'private',addRandomSuffix:false,allowOverwrite:false}
+    const digest=v=>createHash('sha256').update(v).digest('hex')
+    const config='mail-auth/v1.json'
+    const prefix='inbox/'+user+'/'
     try{
-      await put('inbox/'+new Date(now).toISOString().replace(/:/g,'-')+'-'+randomUUID()+'.txt',body.trim(),{access:'private',contentType:'text/plain; charset=utf-8',addRandomSuffix:false,allowOverwrite:false})
-      return res.json({ok:true})
-    }catch{return fail(503,'메시지를 저장하지 못했어요.')}
+      if(action==='setup'&&digest(String(req.body.token))==='4e2798541a7eedd27d6d9697fca74f06a48fa7a952d033469254c0b65a858e5e'&&validPin){
+        const salt=randomBytes(24).toString('hex')
+        await put(config,JSON.stringify({salt,hash:scryptSync(pin,salt,32).toString('hex'),tries:0}),write)
+        return res.json({ok:true})
+      }
+      if(action==='send'){
+        if(!line(body,200)||!clean(body))return fail(400,'욕설과 비방을 제외하고 200자 이내로 작성해 주세요.')
+        const name=String(9999999999999-now)+'-'+randomUUID()+'.txt'
+        await put(prefix+name,body.trim(),{...write,contentType:'text/plain; charset=utf-8'})
+        return res.json({ok:true,id:name})
+      }
+      const admin=action==='admin'
+      if(admin){
+        if(!validPin)return fail(403,'숫자 4자리를 입력하세요.')
+        const file=await get(config,access)
+        if(!file)return fail(503,'관리자 설정이 필요합니다.')
+        const auth=await new Response(file.stream).json()
+        if(auth.until>now)return fail(429,'잠시 후 다시 시도하세요.')
+        const ok=timingSafeEqual(scryptSync(pin,auth.salt,32),Buffer.from(auth.hash,'hex'))
+        if(!ok||auth.tries||auth.until){
+          auth.tries=ok?0:auth.tries+1
+          auth.until=0
+          if(auth.tries>=5){auth.tries=0;auth.until=now+900000}
+          await put(config,JSON.stringify(auth),{...write,allowOverwrite:true,ifMatch:file.blob.etag})
+        }
+        if(!ok)return fail(403,'번호가 일치하지 않습니다. 5회 오류 시 15분간 잠깁니다.')
+      }else if(action!=='mine')return fail(403,'조회할 수 없습니다.')
+      const scope=admin?'inbox/':prefix
+      const paths=[]
+      let cursor
+      do{
+        const page=await listBlobs({prefix:scope,cursor,limit:1000})
+        for(const item of page.blobs)if(item.pathname.startsWith(scope)&&item.pathname.endsWith('.txt'))paths.push(item)
+        cursor=page.cursor
+      }while(cursor)
+      paths.sort((a,b)=>+new Date(b.uploadedAt)-+new Date(a.uploadedAt)||a.pathname.localeCompare(b.pathname))
+      const offset=Number.isSafeInteger(req.body.offset)&&req.body.offset>0?req.body.offset:0
+      const rows=await Promise.all(paths.slice(offset,offset+20).map(async item=>{
+        const file=await get(item.pathname,access)
+        if(!file)throw Error()
+        return {id:item.pathname.split('/').pop(),time:item.uploadedAt,body:await new Response(file.stream).text()}
+      }))
+      return res.json({rows,more:paths.length>offset+20})
+    }catch(e){console.error(e.name);return fail(503,'메시지함 연결을 확인해 주세요.')}
   }
   const publicMessage=m=>({id:m.id,body:m.body,time:m.time,mine:m.owner===user,alias:createHash('sha256').update(path+m.owner).digest('hex').slice(0,6)})
   const derive=salt=>scryptSync(pin,salt,32)
