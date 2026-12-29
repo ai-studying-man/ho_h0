@@ -140,7 +140,7 @@ dialog button{margin:auto;width:100%}
 /* 연락처 */
 #shareMenu{width:min(340px,92vw);padding:20px}
 #shareMenu button{margin-top:10px;min-height:46px}
-#shareKakao{background:var(--kakao);color:#191919;font-weight:700}
+#shareKakao{display:flex;justify-content:center;align-items:center;gap:8px;font-weight:700;background:#f2f4f6;color:#191919}
 #contact{width:min(350px,94vw);padding:22px}
 #contact p{color:var(--sub)}
 #contact strong{display:block;margin:12px 0 18px;font-size:19px;user-select:all}
@@ -291,7 +291,7 @@ nav a:active,nav button:active,#share:active,.back:active{background:var(--white
 <section id="home">
 <a class="card" href="#projects"><img class="mini" alt="" src="/icons/home-projects.webp" width="56" height="56" decoding="async"><span><b>Projects</b><small>AI를 통한 나만의 결과물을 공유합니다.</small></span><svg class="action" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
 <a class="card" href="#books"><img class="mini" alt="" src="/icons/home-books.webp" width="56" height="56" decoding="async"><span><b>Books &amp; Writing</b><small>나만의 경험을 책으로 표현하였습니다.</small></span><svg class="action" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
-<a class="card" href="/playground/"><img class="mini" alt="" src="/icons/home-playground.webp" width="56" height="56" decoding="async"><span><b>Playground</b><small>AI와 관련된 기발한 아이디어를 함께 공유합니다.</small></span><svg class="action" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+<a class="card" href="/playground/"><img class="mini" alt="" src="/icons/home-playground.webp" width="56" height="56" decoding="async"><span><b>Playground</b><small>AI 서비스와 링크, 응원을 나누는 자유 채팅방</small></span><svg class="action" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
 </section>
 <section id="projects" hidden>
 <details><summary><i><img width="48" height="48" alt="" src="/icons/dapa-news.webp" loading="lazy" decoding="async"></i><span><b>DAPA NEWS</b><small>매일 아침 6시 30분, 방위사업 뉴스</small></span><svg class="action" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><ul><li>정부 정책·국방부·방위사업 관련 뉴스 수집</li><li>분야별 수집한 기사 분류 및 핵심 요약✍️</li><li>매일 06시30분 💬Telegram으로 발송</li><li>찾아보는 서비스에서 찾아오는 서비스로 자동화✅</li></ul><div class="project-actions"><a class="project-link" href="https://t.me/dapa_news" target="_blank" rel="noopener noreferrer"><span>Telegram 링크 바로가기(무료)</span><svg class="action" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div></details>
@@ -325,7 +325,7 @@ for(const link of document.querySelectorAll('.project-link')){
 </script>
 <dialog><img src="/portrait.webp" alt="정연호"><form method="dialog"><button>닫기</button></form></dialog>
 <dialog id="shareMenu" aria-label="프로필 공유"><b>프로필 공유</b>
-<button id="shareKakao">카카오톡으로 공유</button><button id="shareOther">다른 앱으로 공유</button><button id="shareCopy">링크 복사</button><form method="dialog"><button>닫기</button></form></dialog>
+<button id="shareKakao"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#361d1c" d="M12 2C5.9 2 1 5.9 1 10.6c0 3 2 5.7 5.1 7.2l-1 3.6q-.1.7.6.4l4.6-2.8C17 19.8 23 15.7 23 10.6 23 5.9 18.1 2 12 2"/><text x="12" y="13" font-size="7" font-weight="900" text-anchor="middle" fill="white">TALK</text></svg>카카오톡으로 공유</button><button id="shareCopy">링크 복사</button><form method="dialog"><button>닫기</button></form></dialog>
 <dialog id="contact" class="sheet" aria-label="연락처"><p></p><strong></strong><button id="copyID">복사하기</button><div id="mailSlot"></div><form method="dialog"><button>닫기</button></form></dialog>
 <script defer src="/gsap.min.js"></script>
 <script>
@@ -367,18 +367,17 @@ function contact(mail){
 q('#mail').onclick=()=>contact(true)
 q('#kakao').onclick=()=>contact(false)
 q('#photo').onclick=()=>q('dialog').showModal()
-const shareNative=async()=>{
- const url='https://yeonhojung.vercel.app/'+location.hash
- try{
- if(navigator.share)return await navigator.share({title:document.title,url})
- await navigator.clipboard.writeText(url)
- toast('링크를 복사했어요')
- }catch(e){if(e.name!=='AbortError')prompt('공유 링크',url)}
-}
 const profileUrl='https://yeonhojung.vercel.app/'
 const kakaoKey='__PUBLIC_KAKAO_JS_KEY__'
 const menu=q('#shareMenu')
-q('#share').onclick=shareNative
+q('#share').onclick=()=>menu.showModal()
+q('#shareKakao').onclick=()=>alert('카카오톡 공유를 불러오지 못했어요. 링크 복사를 이용해 주세요.')
+  q('#shareCopy').onclick=async()=>{
+   menu.close()
+   try{await navigator.clipboard.writeText(profileUrl);toast('링크를 복사했어요')}
+   catch{prompt('공유 링크',profileUrl)}
+  }
+
 if(/^[a-f0-9]{32}$/i.test(kakaoKey)){
  const sdk=document.createElement('script')
  sdk.src='https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js'
@@ -386,14 +385,6 @@ if(/^[a-f0-9]{32}$/i.test(kakaoKey)){
   if(!window.Kakao)return
   if(!Kakao.isInitialized())Kakao.init(kakaoKey)
   if(!Kakao.Share?.sendDefault)return
-  q('#share').onclick=()=>menu.showModal()
-  q('#shareOther').hidden=!navigator.share
-  q('#shareOther').onclick=()=>{menu.close();shareNative()}
-  q('#shareCopy').onclick=async()=>{
-   menu.close()
-   try{await navigator.clipboard.writeText(profileUrl);toast('링크를 복사했어요')}
-   catch{prompt('공유 링크',profileUrl)}
-  }
   q('#shareKakao').onclick=()=>{
    const link={webUrl:profileUrl,mobileWebUrl:profileUrl}
    try{
