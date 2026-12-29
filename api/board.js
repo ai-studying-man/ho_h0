@@ -14,6 +14,15 @@ export default async function handler(req,res){
   const validPin=typeof pin==='string'&&/^[0-9]{4}$/.test(pin)
   const clean=v=>!/씨발|시발놈|개새끼|병신새끼|닥쳐|죽어라|미친놈|미친년|좆같|지랄하/.test(v.normalize('NFKC').replace(/[\s\p{P}\p{Cf}]/gu,''))
   const now=Date.now()
+  if(chat)return fail(410,'공개 채팅이 종료되었습니다.')
+  if(room==='inbox'){
+    if(action!=='send'||req.body.archive)return fail(403,'조회할 수 없습니다.')
+    if(!line(body,200)||!clean(body))return fail(400,'욕설과 비방을 제외하고 200자 이내로 작성해 주세요.')
+    try{
+      await put('inbox/'+new Date(now).toISOString().replace(/:/g,'-')+'-'+randomUUID()+'.txt',body.trim(),{access:'private',contentType:'text/plain; charset=utf-8',addRandomSuffix:false,allowOverwrite:false})
+      return res.json({ok:true})
+    }catch{return fail(503,'메시지를 저장하지 못했어요.')}
+  }
   const publicMessage=m=>({id:m.id,body:m.body,time:m.time,mine:m.owner===user,alias:createHash('sha256').update(path+m.owner).digest('hex').slice(0,6)})
   const derive=salt=>scryptSync(pin,salt,32)
   let denied=false
