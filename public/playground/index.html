@@ -90,12 +90,16 @@ main:has(#top:not([hidden])){padding:calc(18px + env(safe-area-inset-top)) 16px 
 @media(prefers-reduced-motion:reduce){#sky p,#sky:before,#sky:after{animation:none}}
 #talk{width:100%;max-width:none}#talk button{padding:10px;font-size:14px}#notice{text-align:center}
 @media(max-width:370px){#talk{flex-direction:column}#talk input,#talk button{width:100%}}
+#sky p{background:var(--t);min-width:105px;animation-delay:var(--delay)}
+#sky p:before{background:var(--t);box-shadow:25px 5px var(--t)}
+#sky{overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom}
+#older{display:block;margin:auto;background:#ffffffb0;color:#285280}
 </style><main>
 <div id="top"><h1>자유 채팅방</h1><p id="intro">AI 도구를 통한 서비스, 링크 자유롭게 남겨주세요<br>이 공간 들어오신 모두 다 행복하세요 🧑‍💻</p></div>
 <div id="sky" aria-live="polite"><span id="empty">☁️　첫 메시지를 띄워 보세요</span></div>
 <form class="send" id="talk"><input required maxlength="200" aria-label="메시지" placeholder="메시지나 링크 남기기" autocomplete="off"><button class="blue">정연호에게 보내기</button></form>
 <div id="notice" role="status"></div>
-<small class="rules">익명으로 전달되며 정연호만 받아봐요. 내 화면의 구름은 새로고침하면 사라져요.</small>
+<small class="rules">익명으로 전달되며 정연호만 받아봐요. 이 브라우저에서 보낸 글만 다시 볼 수 있어요.</small>
 <dialog id="journal"><button class="close">닫기</button><article class="reading"><small>프로젝트 이야기　·　정연호</small><b>매일 아침 6시 30분, 뉴스를 모으는 일</b>
 <p>방위사업 소식을 챙기려면 방위사업청 보도자료도 보고, 국방부와 국방일보에 올라온 기사도 살펴야 합니다. 매일 같은 곳을 찾아다니는 일부터 줄여 보기로 했습니다.</p>
 <p>DAPA NEWS는 구글 뉴스 RSS에서 기사를 모읍니다. 파이썬으로 출처와 주제에 따라 분류한 뒤, 매일 아침 6시 30분에 텔레그램으로 보내도록 설정했습니다.</p>
@@ -103,7 +107,12 @@ main:has(#top:not([hidden])){padding:calc(18px + env(safe-area-inset-top)) 16px 
 <a class="back" href="https://t.me/dapa_news">DAPA NEWS 열기 ↗</a><br><button id="copy">글 공유</button></article></dialog>
 <footer><a href="#morning">정연호의 기록</a>　·　<a href="/" style="display:inline-flex;align-items:center;min-height:44px;background:white;padding:0 14px;border-radius:22px">← 프로필로 돌아가기</a></footer></main><script type="module">
 const $=id=>document.getElementById(id),form=$('talk'),input=form.querySelector('input'),button=form.querySelector('button')
-function cloud(value){
+const seen=new Set(),sky=$('sky'),older=document.createElement('button')
+older.id='older';older.textContent='이전 메시지 보기';older.hidden=true;sky.append(older)
+const key=()=>localStorage.privateMailKey ||= crypto.randomUUID()
+function cloud(value,id,history=false){
+ if(seen.has(id))return
+ seen.add(id)
  const p=document.createElement('p')
  const pattern=/(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s<>"']*)?/gi
  let index=0
@@ -118,7 +127,10 @@ function cloud(value){
      p.append(value.slice(index,m.index),a);index=m.index+s.length
    }catch{}
  }
- p.append(value.slice(index));$('empty')?.remove();$('sky').prepend(p);$('sky').scrollTop=0
+ p.append(value.slice(index));$('empty')?.remove();p.style.setProperty('--t',['#fff','#ffebf1','#def9ee','#f0e6ff','#fff3cb','#daf5ff'][(seen.size-1)%6])
+ p.style.setProperty('--delay',-seen.size*1.71+'s')
+ if(history)sky.insertBefore(p,older)
+ else{sky.prepend(p);sky.scrollTop=0}
 }
 form.onsubmit=async e=>{
  e.preventDefault()
@@ -126,14 +138,29 @@ form.onsubmit=async e=>{
  if(!body||button.disabled)return
  button.disabled=true;$('notice').textContent='보내는 중…'
  try{
-   const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({key:crypto.randomUUID(),room:'inbox',action:'send',body})})
+   const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({key:key(),room:'inbox',action:'send',body})})
    const data=await r.json()
    if(!r.ok||data.ok!==true){$('notice').textContent=data.error||'저장을 확인하지 못했어요.';return}
-   cloud(body);if(input.value.trim()===body)input.value=''
+   cloud(body,data.id);if(input.value.trim()===body)input.value=''
    $('notice').textContent='정연호에게 익명으로 보냈어요.'
  }catch{$('notice').textContent='전달 여부를 확인하지 못했어요. 연결을 확인해 주세요.'}
  finally{button.disabled=false}
 }
+async function historyPage(){
+ older.disabled=true;button.disabled=true
+ try{
+ const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({room:'inbox',action:'mine',key:key(),offset:seen.size})})
+ const data=await r.json()
+ if(!r.ok)throw Error()
+ for(const m of data.rows)cloud(m.body,m.id,true)
+ older.hidden=!data.more
+ $('notice').textContent=''
+ }catch{$('notice').textContent='내 메시지를 불러오지 못했어요.';older.hidden=false}
+ finally{older.disabled=false;button.disabled=false}
+}
+older.onclick=historyPage
+sky.onscroll=()=>{if(!older.hidden&&!older.disabled&&!button.disabled&&sky.scrollTop+sky.clientHeight>sky.scrollHeight-70)historyPage()}
+historyPage()
 function journal(){if(location.hash==='#morning'&&!$('journal').open)$('journal').showModal()}
 $('journal').querySelector('.close').onclick=()=>$('journal').close()
 $('journal').onclose=()=>history.replaceState(null,'',location.pathname)
