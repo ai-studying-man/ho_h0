@@ -278,7 +278,7 @@ nav a:active,nav button:active,#share:active,.back:active{background:var(--white
  *,*::before,*::after{transition:none!important;animation:none!important}
 }
 </style>
-<main><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
+<main><svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="link-warp"><feTurbulence type="fractalNoise" baseFrequency=".009 .28" numOctaves="1" seed="1" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><button id="mailOpen" aria-label="메시지함" title="메시지함">💬</button><button id="share" aria-label="프로필 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button>
 <div class="portrait-row rise" style="--i:0"><button id="photo" aria-label="사진 확대"><img src="/portrait.webp" alt="정연호"></button><button id="bioOpen" aria-haspopup="dialog" aria-controls="bio">깨알소개</button></div>
 <h1 class="rise" style="--i:1">@ho_h0</h1><p id="signature" class="rise" style="--i:1">정연호 Jung Yeon Ho</p>
 <nav class="rise" style="--i:2" aria-label="연락처">
@@ -676,4 +676,66 @@ setTimeout(()=>root.classList.remove('boot'),1400)
   }
  }
 })()
+</script><style>
+#mailOpen{position:absolute;right:72px;top:22px;font-size:21px;width:44px;height:44px;border-radius:50%;z-index:2}
+@media(max-width:650px){#mailOpen{right:60px;top:16px}}
+#mailBox{width:min(420px,90vw);max-height:78dvh;background:white;color:#202b3a;padding:22px;text-align:left;overflow:auto}
+#mailBox::backdrop{background:#12203e55}
+#mailBox button{background:#edf4ff;color:#1858b6;padding:10px 14px;border-radius:13px;font-size:14px;width:auto;height:auto}
+#mailClose{float:right}
+#mailLogin{clear:both;padding-top:18px}
+#mailPin{display:block;box-sizing:border-box;width:100%;padding:12px;border:1px solid #cedaea;border-radius:12px;font-size:22px;letter-spacing:10px;margin:12px 0}
+#mailBox p{padding:16px 0;border-bottom:1px solid #e7edf5;overflow-wrap:anywhere;line-height:1.65;font-size:15px}
+#mailBox small{display:block;color:#66768b}#mailBox a{color:#1764ca;text-decoration:underline}
+</style>
+<dialog id="mailBox" aria-label="관리자 메시지함"><button id="mailClose">닫기</button><h2>💬 메시지함</h2>
+<form id="mailLogin"><label>숫자 4자리를 입력하세요<input id="mailPin" autofocus required type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"></label><button>열기</button></form>
+<div role="status" id="mailStatus"></div><div id="mailRows"></div><button id="mailMore" hidden>더 보기</button></dialog>
+<script type="module">
+const el=id=>document.getElementById('mail'+id),d=el('Box'),login=el('Login'),field=el('Pin'),rows=el('Rows'),more=el('More'),status=el('Status')
+let pin='',generation=0
+function clearMail(){
+ generation++;pin='';field.value='';rows.replaceChildren();more.hidden=true;login.hidden=false;status.textContent='';login.querySelector('button').disabled=false;more.disabled=false
+}
+el('Open').onclick=()=>{clearMail();d.showModal();field.focus()}
+el('Close').onclick=()=>d.close()
+d.onclose=clearMail
+window.addEventListener('pagehide',()=>{d.close();clearMail()})
+function render({body:value,time}){
+ const p=document.createElement('p'),stamp=document.createElement('small')
+ stamp.textContent=new Date(time).toLocaleString('ko-KR')
+ p.append(stamp)
+ const pattern=/(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s<>"']*)?/gi
+ let index=0
+ for(const m of value.matchAll(pattern)){
+   if(m.index&&/[\w@:/.-]/.test(value[m.index-1]))continue
+   const s=m[0].replace(/[.,!?;:，。）)\]}]+$/,'')
+   try{
+     const url=new URL(/^https?:/i.test(s)?s:'https://'+s)
+     if(!['https:','http:'].includes(url.protocol)||url.username||url.password)continue
+     const a=document.createElement('a')
+     a.href=url.href;a.textContent=s;a.target='_blank';a.rel='noopener noreferrer nofollow ugc'
+     p.append(value.slice(index,m.index),a);index=m.index+s.length
+   }catch{}
+ }
+ p.append(value.slice(index))
+ rows.append(p)
+}
+async function read(){
+ const current=generation
+ login.querySelector('button').disabled=more.disabled=true
+ status.textContent='불러오는 중…'
+ try{
+ const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(25000),body:JSON.stringify({key:crypto.randomUUID(),room:'inbox',action:'admin',pin,offset:rows.childElementCount})})
+ const data=await r.json()
+ if(current!==generation||!d.open)return
+ if(!r.ok){status.textContent=data.error;field.value='';field.focus();return}
+ login.hidden=true;field.value=''
+ data.rows.forEach(render)
+ more.hidden=!data.more;status.textContent=rows.childElementCount?'':'받은 메시지가 없습니다.'
+ }catch{if(current===generation)status.textContent='연결을 확인하고 다시 시도해 주세요.'}
+ finally{if(current===generation)login.querySelector('button').disabled=more.disabled=false}
+}
+login.onsubmit=e=>{e.preventDefault();pin=field.value;read()}
+more.onclick=read
 </script></html>
