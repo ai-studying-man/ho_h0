@@ -63,7 +63,8 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 .list section{padding:14px;margin:9px 0;border-radius:18px}
 .list .book{padding:0;gap:11px}.list .cover{width:46px}.list h3{font-size:16px}.list .meta small{font-size:12px;margin:3px 0}
 .list article{margin-top:12px}
-.toggle{width:100%;color:#1b64da;background:#f2f7ff;border-radius:12px;padding:12px 4px;font-weight:600;font-size:14px}
+.toggle svg{display:block;flex:none}.toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:20px;width:100%;color:#1b64da;background:#f2f7ff;border-radius:12px;padding:12px 4px;font-weight:600;font-size:14px}
 .book .toggle{width:auto;flex:none;background:none;font-size:13px}
 .preview .words,.preview blockquote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 #content section{margin:10px 0;padding:0;box-shadow:none}
@@ -138,8 +139,8 @@ function info(b){
  const link=b.item?'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId='+b.item:'https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord='+encodeURIComponent(b.title)
  show('책 정보','<div class="book">'+cover(b)+'<div class="meta"><h3>'+esc(b.title)+'</h3><small>'+esc(b.author)+'</small>기록 '+b.notes.length+'개</div></div><a class="primary" target="_blank" rel="noopener noreferrer" href="'+link+'">알라딘에서 '+(b.item?'상세 정보 보기':'책 검색하기')+' ↗</a>')
 }
-const modes={article:'기사형',album:'앨범형',list:'목록형'},expanded=new Set()
-let defaultView='article',view='article'
+const modes={album:'앨범형',article:'기사형',list:'목록형'},expanded=new Set()
+let defaultView='album',view='album'
 const pref='reading.layout.v1'
 function choose(v,remember=true){
  view=v;expanded.clear()
@@ -169,11 +170,12 @@ function card(b,popup=false){
  const list=view==='list'&&!popup,open=popup||expanded.has(b.id),ns=sorted(b),count=ns.length
  const title=esc(b.title),total='기록 '+count+'개'
  if(view==='album'&&!popup)return '<button class="tile" data-book="'+b.id+'" data-act="open">'+cover(b)+'<b>'+title+'</b><small>'+(ns[0]?.star?'<span class="gold">★ </span>':'')+total+'</small></button>'
- const toggle='<button class="toggle" data-act="toggle" aria-expanded="'+open+'">'+(open?'접기 ⌃':list?'펼치기 ⌄':count>1?'나머지 기록 '+(count-1)+'개 펼치기 ⌄':'전체 읽기 ⌄')+'</button>'
+ const label=list?(open?'접기':'펼치기'):(open?'그만 볼래':'생각 컨닝')
+ const toggle='<button class="toggle" data-act="toggle" aria-expanded="'+open+'"><span>'+label+'</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 5.75 8 10.25 12.5 5.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
  return '<section data-book="'+b.id+'" id="book-'+b.id+'"><div class="book"><button aria-label="'+title+' 책 정보" data-act="info">'+cover(b)+'</button><div class="meta"><h3>'+title+'</h3><small>'+esc(b.author)+'　·　'+total+'</small>'+
  (pin?'<button class="soft" data-act="write">✎ 한줄 쓰기</button>':'')+'</div>'+(list&&count?toggle:'')+'</div>'+
- (count?(open?ns:list?[]:ns.slice(0,1)).map(n=>note(n,b,!open&&(count>1||n.thought.length>55||n.quote.length>55||n.thought.includes("\n")||n.quote.includes("\n")))).join('')+
- (!popup&&(!list||open)&&(count>1||list||ns[0].thought.length>55||ns[0].quote.length>55||ns[0].thought.includes('\n')||ns[0].quote.includes('\n'))?toggle:''):
+ (count?(open?ns.map(n=>note(n,b)).join(''):'')+
+ (!popup&&(!list||open)?toggle:''):
  pin?'<button class="danger" data-act="empty">빈 책 삭제</button>':'<small>아직 남긴 기록이 없어요.</small>')+'</section>'
 }
 function popup(b){show('독서 기록',card(b,true))}
@@ -267,7 +269,7 @@ window.addEventListener('hashchange',jump)
 $('feed').addEventListener('animationend',e=>{if(e.target===$('feed'))$('feed').classList.remove('reveal')})
 async function load(){
  $('add').disabled=$('owner').disabled=true
- try{const data=await api('read');$('feed').classList.add('reveal');books=data.books;version=data.version;defaultView=data.view||'article';view=defaultView
+ try{const data=await api('read');$('feed').classList.add('reveal');books=data.books;version=data.version;defaultView=data.view||'album';view=defaultView
  try{const saved=localStorage.getItem(pref);if(Object.keys(modes).includes(saved))view=saved}catch{}
  render();jump();$('add').disabled=$('owner').disabled=false}
  catch{$('count').textContent='책장을 열지 못했어요.';$('feed').innerHTML='<button class="soft" id="retry">다시 시도</button>';$('retry').onclick=load}
