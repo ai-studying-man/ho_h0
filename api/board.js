@@ -66,21 +66,23 @@ export default async function handler(req,res){
           return res.json({view})
         }
         if(action==='unlock')return res.json({ok:true})
-        const {author='',cover='',item='',quote='',thought='',page='',noteId,version}=req.body
+        const {author='',cover='',item='',isbn='',quote='',thought='',page='',noteId,version}=req.body
         if(action==='search'&&line(title,120)){
-          const url=new URL('https://www.aladin.co.kr/search/wsearchresult.aspx')
-          url.searchParams.set('SearchWord',title.trim())
-          url.searchParams.set('SearchTarget','Book')
-          const r=await fetch(url,{signal:AbortSignal.timeout(8500)})
-          if(!r.ok)return fail(502,'검색이 지연됩니다. 직접 입력할 수 있어요.')
+          const url='https://search.kyobobook.co.kr/search?keyword='+encodeURIComponent(title.trim())
+          const r=await fetch(url,{signal:AbortSignal.timeout(12000)})
+          if(!r.ok)return fail(502,'교보문고 검색이 지연됩니다. 직접 입력할 수 있어요.')
           const html=await r.text()
-          const plain=s=>s.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim()
+          const plain=s=>s.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim()
           const results=[]
-          for(const m of html.matchAll(/<div class="ss_book_box" itemId="(\d+)">([\s\S]*?)(?=<div class="ss_book_box"|$)/gi)){
-            const name=m[2].match(/class="bo3"[^>]*>([\s\S]*?)<\/a>/i)
-            if(!name)continue
-            const by=m[2].match(/<li>\s*<a [^>]*AuthorSearch=[\s\S]*?<\/li>/i)
-            results.push({item:m[1],title:plain(name[1]).slice(0,160),author:plain(by?.[0]||'').slice(0,240),cover:m[2].match(/https:\/\/image\.aladin\.co\.kr\/product\/[\w./-]+?\.(?:jpg|png|webp)/i)?.[0]||''})
+          for(const row of html.split(/<input[^>]*class="result_checkbox[^"]*"/i).slice(1)){
+            const attr=k=>row.split('>')[0].match(new RegExp('data-'+k+'="([^"]*)"'))?.[1]||''
+            const item=attr('pid'),isbn=attr('bid'),name=plain(attr('name'))
+            if(!/^S\d{12}$/.test(item)||!/^\d{13}$/.test(isbn)||!name||!['KOR','ENG','POD'].includes(attr('code'))||results.some(x=>x.isbn===isbn))continue
+            const by=plain(row.match(/class="author rep"[^>]*>([^<]*)/i)?.[1]||'')
+            const pub=row.split('class="prod_publish"')[1]?.slice(0,1800)||''
+            const publisher=plain(pub.match(/<a [^>]*>([^<]+)/i)?.[1]||'')
+            const date=plain(pub.match(/class="date">([^<]+)/)?.[1]||'')
+            results.push({item,isbn,title:name.slice(0,160),author:[by,publisher,date].filter(Boolean).join(' · ').slice(0,240),cover:'https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/'+isbn+'.jpg'})
             if(results.length===10)break
           }
           return res.json({results})
@@ -89,9 +91,10 @@ export default async function handler(req,res){
         if(version!==state.version)return fail(409,'다른 창에서 기록이 변경됐어요. 새로고침 후 다시 시도하세요.')
         const book=books.find(b=>b.id===id)
         if(action==='add'){
-          if(!line(title,160)||typeof author!=='string'||author.length>240||typeof item!=='string'||!/^\d{0,14}$/.test(item)||typeof cover!=='string'||cover&&!/^https:\/\/image\.aladin\.co\.kr\/product\/[\w./-]+\.(jpg|png|webp)$/i.test(cover))return fail(400,'책 정보를 확인하세요.')
-          if(books.some(b=>item&&b.item===item||b.title===title.trim()&&b.author===author))return fail(409,'이미 책장에 있는 책이에요.')
-          books.unshift({id:randomUUID(),title:title.trim(),author,cover,item,notes:[]})
+          const kyobo=typeof item==='string'&&/^S\d{12}$/.test(item)&&typeof isbn==='string'&&/^\d{13}$/.test(isbn)&&cover==='https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/'+isbn+'.jpg'
+          if(!line(title,160)||typeof author!=='string'||author.length>240||(!kyobo&&(item!==''||cover!==''||isbn!=='')))return fail(400,'책 정보를 확인하세요.')
+          if(books.some(b=>isbn&&b.isbn===isbn||item&&b.item===item||b.title===title.trim()&&b.author===author))return fail(409,'이미 책장에 있는 책이에요.')
+          books.unshift({id:randomUUID(),title:title.trim(),author,cover,item,isbn,notes:[]})
         }else if(book){
           const idx=book.notes.findIndex(n=>n.id===noteId)
           if(action==='star'&&idx>=0){
