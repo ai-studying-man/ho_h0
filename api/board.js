@@ -1,4 +1,4 @@
-import {get,put,list as listBlobs} from '@vercel/blob'
+import {get,put,del,list as listBlobs} from '@vercel/blob'
 import {randomUUID,createHash,randomBytes,scryptSync,timingSafeEqual} from 'node:crypto'
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store')
@@ -21,8 +21,10 @@ export default async function handler(req,res){
     const digest=v=>createHash('sha256').update(v).digest('hex')
     const config='mail-auth/v1.json'
     const prefix='inbox/'+user+'/'
+    const notes=room==='notes'
+    let stage='auth',probe
     try{
-      const notes=room==='notes', fileName='reading/v1.json'
+      let fileName='reading/v1.json'
       async function library(){
         const file=await get(fileName,access)
         return {books:file?await new Response(file.stream).json():[],version:file?.blob.etag||''}
@@ -87,8 +89,23 @@ export default async function handler(req,res){
           }
           return res.json({results})
         }
+        if(action==='save'&&req.body.checkStorage===true){
+          fileName='diagnostics/'+randomUUID()+'.json'
+          await put(fileName,JSON.stringify([{id,notes:[]}]),{...write,contentType:'application/json'})
+          probe=fileName
+        }
+        stage='read'
         const state=await library(),books=state.books
-        if(version!==state.version)return fail(409,'다른 창에서 기록이 변경됐어요. 새로고침 후 다시 시도하세요.')
+        const requestId=req.body.requestId
+        const saving=action==='save'
+        if(saving&&requestId!==undefined&&(typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId)))return fail(400,'저장 번호가 올바르지 않아요.')
+        const committed=rows=>saving&&requestId&&rows.find(b=>b.id===id)?.notes.find(n=>n.requestId===requestId)
+        const prior=committed(books)
+        if(prior){
+          if(prior.quote!==quote.trim()||prior.thought!==thought.trim()||prior.page!==page)return fail(409,'이미 저장된 기록입니다. 새로고침 후 수정해 주세요.')
+          return res.json({...state,savedId:prior.id})
+        }
+        if(version!==state.version&&!(saving&&!noteId&&requestId))return fail(409,'다른 창에서 기록이 변경됐어요. 새로고침 후 다시 시도하세요.')
         const book=books.find(b=>b.id===id)
         if(action==='add'){
           const kyobo=typeof item==='string'&&/^S\d{12}$/.test(item)&&typeof isbn==='string'&&/^\d{13}$/.test(isbn)&&cover==='https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/'+isbn+'.jpg'
@@ -101,7 +118,7 @@ export default async function handler(req,res){
             book.notes[idx].star=book.notes[idx].star?0:now
           }else if(action==='save'){
             if(typeof quote!=='string'||quote.length>400||typeof thought!=='string'||thought.length>1600||!(quote.trim()||thought.trim())||typeof page!=='string'||!/^\d{0,5}$/.test(page)||noteId&&idx<0)return fail(400,'문장이나 생각을 입력하세요.')
-            const n={star:book.notes[idx]?.star||0,id:noteId||randomUUID(),quote:quote.trim(),thought:thought.trim(),page,time:book.notes[idx]?.time||now}
+            const n={requestId,star:book.notes[idx]?.star||0,id:noteId||randomUUID(),quote:quote.trim(),thought:thought.trim(),page,time:book.notes[idx]?.time||now}
             if(idx<0)book.notes.unshift(n)
             else book.notes[idx]=n
             books.splice(books.indexOf(book),1);books.unshift(book)
@@ -111,8 +128,22 @@ export default async function handler(req,res){
         }else return fail(400,'책을 확인하세요.')
         const data=JSON.stringify(books)
         if(Buffer.byteLength(data)>3000000)return fail(409,'저장 용량을 확인하세요.')
-        const saved=await put(fileName,data,{...write,contentType:'application/json',...(version?{allowOverwrite:true,ifMatch:version}:{})})
-        return res.json({books,version:saved.etag})
+        stage='write'
+        for(let attempt=0;attempt<3;attempt++){
+          try{
+            const saved=await put(fileName,data,{...write,contentType:'application/json',...(state.version?{allowOverwrite:true,ifMatch:state.version}:{})})
+            if(probe)return res.json({verified:!!committed((await library()).books)})
+            return res.json({books,version:saved.etag,savedId:committed(books)?.id})
+          }catch(e){
+            if(!saving||!requestId)throw e
+            await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)))
+            const fresh=await library()
+            const found=committed(fresh.books)
+            if(found)return res.json({...fresh,savedId:found.id})
+            if(fresh.version!==state.version)return fail(409,'책장이 변경됐어요. 작성 내용을 확인하고 다시 저장해 주세요.')
+            if(attempt===2)throw e
+          }
+        }
       }
       const scope=admin?'inbox/':prefix
       const paths=[]
@@ -130,7 +161,11 @@ export default async function handler(req,res){
         return {id:item.pathname.split('/').pop(),time:item.uploadedAt,body:await new Response(file.stream).text()}
       }))
       return res.json({rows,more:paths.length>offset+20})
-    }catch(e){console.error(e.name);return fail(503,'메시지함 연결을 확인해 주세요.')}
+    }catch(e){
+      console.error('board',stage,e.name)
+      if(notes)return fail(503,action==='search'?'교보문고 검색이 지연되고 있어요.':action==='save'?'저장 여부를 확인하지 못했어요. 잠시 후 다시 저장해 주세요.':stage==='write'?'변경 사항을 저장하지 못했어요. 다시 시도해 주세요.':'독서노트에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.')
+      return fail(503,'메시지함 연결을 확인해 주세요.')
+    }finally{if(probe)await del(probe)}
   }
   const publicMessage=m=>({id:m.id,body:m.body,time:m.time,mine:m.owner===user,alias:createHash('sha256').update(path+m.owner).digest('hex').slice(0,6)})
   const derive=salt=>scryptSync(pin,salt,32)
