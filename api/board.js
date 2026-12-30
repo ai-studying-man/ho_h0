@@ -1,4 +1,4 @@
-import {get,put,list as listBlobs} from '@vercel/blob'
+import {get,put,head,del,list as listBlobs} from '@vercel/blob'
 import {randomUUID,createHash,randomBytes,scryptSync,timingSafeEqual} from 'node:crypto'
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store')
@@ -66,6 +66,29 @@ export default async function handler(req,res){
           if(!['article','album','list'].includes(view))return fail(400,'보기 방식을 확인해 주세요.')
           await put('reading/view.json',JSON.stringify({view}),{...write,allowOverwrite:true,contentType:'application/json'})
           return res.json({view})
+        }
+        if(action==='checkVersion'){
+          const copy='diagnostics/'+randomUUID()+'.json'
+          const state=await library(),meta=await head(fileName)
+          const report={get:state.version,head:meta.etag}
+          let created=false
+          try{
+            const saved=await put(copy,JSON.stringify(state.books),{...write,contentType:'application/json'})
+            created=true
+            fileName=copy
+            const clone=await library()
+            report.put=saved.etag;report.copy=clone.version
+            const book=clone.books.find(b=>b.id===id)
+            book.notes.unshift({id:randomUUID(),quote:'ㅁㄴㅇㄹ',page:'',thought:'ㄴㅇㄹ',time:Date.now()})
+            for(const tag of new Set([clone.version,saved.etag])){
+              try{
+                await put(copy,JSON.stringify(clone.books),{...write,contentType:'application/json',allowOverwrite:true,ifMatch:tag})
+                report.success=tag;report.checked=(await library()).books[0].notes.some(n=>n.id===book.notes[0].id)
+                break
+              }catch(e){report.failure=e.name+' '+String(e.message).slice(0,110)}
+            }
+            return res.json(report)
+          }finally{if(created)await del(copy)}
         }
         if(action==='unlock')return res.json({ok:true})
         const {author='',cover='',item='',isbn='',quote='',thought='',page='',noteId,version}=req.body
