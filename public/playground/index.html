@@ -85,22 +85,27 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 <dialog id="exportBox" aria-label="독서노트 공유">
 <div class="tools"><h2 id="scope">공유하기</h2><button id="dismiss" aria-label="공유 닫기">×</button></div>
 <div class="row" id="design"><button id="classic">Classic</button><button id="modern">Modern</button></div>
+<div id="ratio" class="row" role="group" aria-label="저장 비율"><button id="feedSize">게시물 4:5</button><button id="storySize">스토리 9:16</button></div>
 <div id="frame"><img id="preview" alt="저장할 이미지 미리보기" hidden><small id="loading">이미지 준비 중…</small></div>
 <div class="tools" id="pager" hidden><button id="prev">← 이전</button><output id="page"></output><button id="next">다음 →</button></div>
 <div id="exportStatus" aria-live="polite" role="status"></div>
-<div class="row"><button class="soft" id="sendLink">링크 공유</button><button class="primary" id="savePng" disabled>이미지로 저장</button></div><div class="row" id="fileOptions"><button class="fileAction" id="nativePng" hidden>이미지 파일 공유</button><button class="fileAction" id="copySave" hidden>저장용 링크 복사</button></div>
+<div class="row"><button class="soft" id="sendLink">링크 공유</button><button class="primary" id="savePng" disabled>이미지 저장</button></div>
 </dialog>
 <style>
 #exportBox{padding:16px 20px calc(18px + env(safe-area-inset-bottom));max-height:96dvh}
 #exportBox .row button{flex:1}
-.fileAction{color:#1b64da;font-size:14px;font-weight:600;min-height:42px}
+#ratio{margin:0 0 12px;gap:8px}
+#ratio button{border-radius:12px;border:1px solid #e5e8eb;min-height:38px;font-size:14px;font-weight:600;color:#586577}
+#ratio [aria-pressed=true]{color:#1b64da;background:#e8f3ff;border-color:#91bfff}
+#exportBox.story #frame{aspect-ratio:9/16;width:min(100%,28dvh)}
+#exportBox #exportStatus{margin:9px auto;white-space:nowrap;font-size:clamp(11px,3.5vw,13px)}
 #preview{-webkit-touch-callout:default;user-select:auto}
-#exportBox:has(.fileAction:not([hidden])) #frame{width:min(100%,36dvh)}#dismiss{font-size:26px;width:40px}
+#dismiss{font-size:26px;width:40px}
 #design{background:#f2f4f6;border-radius:14px;padding:4px;margin:8px 0 14px}
 #design button{border-radius:11px;line-height:38px;color:#606d80;font-weight:650}
 #design [aria-pressed=true]{background:white;color:#1b64da;box-shadow:0 2px 5px #1232}
 #design #classic[aria-pressed=true]{background:#f9f1de;color:#644b31}
-#frame{width:min(100%,42dvh);aspect-ratio:4/5;margin:auto;display:grid;place-items:center;border-radius:8px;background:#f3f4f6;box-shadow:0 2px 12px #1027471c;overflow:hidden}
+#frame{width:min(100%,39dvh);aspect-ratio:4/5;margin:auto;display:grid;place-items:center;border-radius:8px;background:#f3f4f6;box-shadow:0 2px 12px #1027471c;overflow:hidden}
 #preview{width:100%;display:block}
 #exportStatus{font-size:13px;text-align:center;color:#56657b;margin:12px auto;line-height:1.45}
 #exportBox .primary,#exportBox .soft{min-height:48px;padding:8px}
@@ -172,7 +177,24 @@ function loadCover(b){
 function dispose(){if(pngURL){const old=pngURL;setTimeout(()=>URL.revokeObjectURL(old),60000)}imageFile=null;pngURL=null;preview.removeAttribute('src')}
 box.onclose=()=>{revision++;dispose();parts=[]}
 $('dismiss').onclick=()=>box.close()
+let story=false
+try{story=localStorage.readingRatio==='story'}catch{}
+for(const mode of ['feedSize','storySize'])$(mode).onclick=()=>{
+ const next=mode==='storySize'
+ if(story===next||!parts[cursor]||$('savePng').disabled)return
+ story=next
+ try{localStorage.readingRatio=story?'story':'feed'}catch{}
+ paint()
+}
 $('sendLink').onclick=async()=>{
+ if(shareNote){
+   if(!imageFile)return
+   try{
+    await navigator.clipboard.write([new ClipboardItem({'image/png':imageFile})])
+    $('exportStatus').textContent='이미지를 복사했어요.'
+   }catch{$('exportStatus').textContent='이미지를 길게 눌러 복사해 주세요.'}
+   return
+ }
  try{
   if(navigator.share)await navigator.share({title:shareBook?.title||'끄적끄적',text:shareNote?[shareBook.title,shareNote.quote,shareNote.thought].filter(Boolean).join('\n'):shareBook?shareBook.title+' · 정연호의 독서노트':'정연호의 독서노트, 끄적끄적',url:linkTarget})
   else{await navigator.clipboard.writeText(linkTarget);$('exportStatus').textContent='링크를 복사했어요.'}
@@ -184,7 +206,7 @@ const embedded=/KAKAOTALK|Instagram|FBAN|FBAV|; wv\)/i.test(navigator.userAgent)
 let imageFile=null,restorePage=null
 function saveLink(){
  const u=new URL(url())
- u.searchParams.set('export',theme)
+ u.searchParams.set('export',theme);u.searchParams.set('ratio',story?'story':'feed')
  u.searchParams.set('sheet',String(cursor+1))
  if(shareBook)u.searchParams.set('book',shareBook.id)
  if(shareNote)u.searchParams.set('note',shareNote.id)
@@ -196,7 +218,7 @@ function restoreExport(){
  const b=books.find(x=>x.id===q.get('book'))
  const n=b?.notes.find(x=>x.id===q.get('note'))
  if((q.has('book')&&!b)||(q.has('note')&&!n)){toast('해당 기록을 찾을 수 없어요.');return false}
- theme=q.get('export');restorePage=Math.max(0,(Number(q.get('sheet'))||1)-1)
+ story=q.get('ratio')==='story';theme=q.get('export');restorePage=Math.max(0,(Number(q.get('sheet'))||1)-1)
  history.replaceState(null,'',url())
  share(n,b);return true
 }
@@ -207,26 +229,20 @@ function downloadPng(){
  const a=document.createElement('a')
  a.href=pngURL;a.download=imageFile.name
  document.body.append(a);a.click();a.remove()
- $('exportStatus').textContent=android?'갤러리의 다운로드 앨범이나 내 파일 → 다운로드에서 확인해 주세요.':'다운로드 폴더에서 확인해 주세요.'
+ $('exportStatus').textContent=android||ios?'휴대폰 갤러리 확인하세요':'다운로드 폴더를 확인하세요'
 }
 async function sendPng(){
- try{await navigator.share({files:[imageFile]})}
- catch(e){if(e.name!=='AbortError')$('exportStatus').textContent='파일 공유를 열지 못했어요. 미리보기를 길게 눌러 저장해 주세요.'}
-}
-$('nativePng').onclick=sendPng
-$('copySave').onclick=async()=>{
- const link=saveLink()
- try{await navigator.clipboard.writeText(link);$('exportStatus').textContent='복사했어요. Chrome이나 Safari 주소창에 붙여넣어 주세요.'}
- catch{prompt('외부 브라우저에서 열 주소',link)}
+ try{await navigator.share({files:[imageFile]});$('exportStatus').textContent='휴대폰 갤러리 확인하세요'}
+ catch(e){if(e.name!=='AbortError')$('exportStatus').textContent='이미지를 길게 눌러 저장해 주세요.'}
 }
 $('savePng').onclick=()=>{
  if(!imageFile||!pngURL)return
  if(android&&embedded){
    const link=saveLink()
-   $('exportStatus').textContent='Chrome이 열리면 이미지로 저장을 눌러 주세요. 열리지 않으면 저장용 링크를 복사해 주세요.'
+   $('exportStatus').textContent='Chrome에서 이미지 저장을 눌러 주세요.'
    location.href='intent://'+link.slice(8)+'#Intent;scheme=https;package=com.android.chrome;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(link)+';end'
  }else if(ios&&supportsFiles())sendPng()
- else if(ios){$('exportStatus').textContent='미리보기를 길게 눌러 사진에 저장을 선택해 주세요.';preview.scrollIntoView({block:'center'})}
+ else if(ios){$('exportStatus').textContent='이미지를 길게 눌러 저장해 주세요.';preview.scrollIntoView({block:'center'})}
  else downloadPng()
 }
 function share(n,b){
@@ -283,7 +299,10 @@ function wrap(text,width){
  return result
 }
 function waiting(){
- $('loading').hidden=false;$('loading').textContent='이미지 준비 중…';preview.hidden=true;$('savePng').disabled=true;$('nativePng').hidden=$('copySave').hidden=true
+ $('loading').hidden=false;$('loading').textContent='이미지 준비 중…';preview.hidden=true;$('savePng').disabled=true;$('sendLink').disabled=!!shareNote
+ $('sendLink').textContent=shareNote?'이미지 복사':'링크 공유'
+ box.classList.toggle('story',story)
+ $('feedSize').setAttribute('aria-pressed',!story);$('storySize').setAttribute('aria-pressed',story)
  $('exportStatus').textContent='';$('pager').hidden=true
 }
 async function prepare(old){
@@ -348,9 +367,15 @@ async function paint(){
   }
   ctx.restore()
  }
- rect(0,0,1080,1350,classic?'#faf4e8':'#ffffff')
+ canvas.height=story?1920:1350
+ rect(0,0,1080,canvas.height,classic?'#faf4e8':'#ffffff')
+ if(story){
+  if(classic)rect(0,0,18,1920,'#d9c7ac')
+  else rect(0,0,1080,12,'#3182f6')
+  ctx.translate(0,285)
+ }
  if(classic){rect(0,0,18,1350,'#d9c7ac');rect(80,139,920,2,'#cbb99f')}
- else{rect(0,0,1080,12,'#3182f6');rect(80,138,920,2,'#e5ebf3')}
+ else{if(!story)rect(0,0,1080,12,'#3182f6');rect(80,138,920,2,'#e5ebf3')}
  font(48,700,true);text('끄적끄적',80,97,ink)
  font(32,600);ctx.textAlign='right';text('정연호의 독서노트',1000,94,accent,360);ctx.textAlign='left'
  if(part.shelf){
@@ -390,12 +415,10 @@ async function paint(){
  dispose();preview.src=pngURL=URL.createObjectURL(blob);preview.hidden=false;$('loading').hidden=true
  $('pager').hidden=parts.length<2;$('prev').disabled=!cursor;$('next').disabled=cursor===parts.length-1
  $('page').textContent=(cursor+1)+' / '+parts.length
- imageFile=new File([blob],'reading-'+theme+'-'+(cursor+1)+'-'+Date.now()+'.png',{type:'image/png'})
+ imageFile=new File([blob],'reading-'+(story?'story-':'feed-')+theme+'-'+(cursor+1)+'-'+Date.now()+'.png',{type:'image/png'})
  $('savePng').disabled=false
- $('savePng').textContent=android&&embedded?'Chrome에서 저장':ios?'사진에 저장':'이미지로 저장'
- $('nativePng').hidden=!supportsFiles()||ios
- $('copySave').hidden=!embedded
- $('exportStatus').textContent=set.some((v,i)=>v.cover&&!imgs[i])?'불러오지 못한 표지는 제목으로 표시했어요.':parts.length>1?'현재 보이는 한 장씩 저장할 수 있어요.':android&&embedded?'Chrome에서 같은 카드를 열고 한 번 더 눌러 저장하세요.':ios?'공유창에서 이미지 저장을 선택해 주세요.':'PNG · 1080 × 1350'
+ $('sendLink').disabled=false
+ $('exportStatus').textContent=set.some((v,i)=>v.cover&&!imgs[i])?'표지 대신 제목을 표시했어요.':'PNG · 1080 × '+canvas.height
 }
 function info(b){
  const legacy=/^\d+$/.test(b.item||'')
