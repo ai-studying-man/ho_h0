@@ -27,7 +27,10 @@ export default async function handler(req,res){
         const file=await get(fileName,access)
         return {books:file?await new Response(file.stream).json():[],version:file?.blob.etag||''}
       }
-      if(notes&&action==='read')return res.json(await library())
+      if(notes&&action==='read'){
+        const [state,settings]=await Promise.all([library(),get('reading/view.json',access)])
+        return res.json({...state,view:settings?(await new Response(settings.stream).json()).view:'article'})
+      }
       if(!notes&&action==='setup'&&digest(String(req.body.token))==='4e2798541a7eedd27d6d9697fca74f06a48fa7a952d033469254c0b65a858e5e'&&validPin){
         const salt=randomBytes(24).toString('hex')
         await put(config,JSON.stringify({salt,hash:scryptSync(pin,salt,32).toString('hex'),tries:0}),write)
@@ -56,6 +59,12 @@ export default async function handler(req,res){
         if(!ok)return fail(403,'번호가 일치하지 않습니다. 5회 오류 시 15분간 잠깁니다.')
       }else if(action!=='mine')return fail(403,'조회할 수 없습니다.')
       if(notes){
+        if(action==='view'){
+          const view=req.body.view
+          if(!['article','album','list'].includes(view))return fail(400,'보기 방식을 확인해 주세요.')
+          await put('reading/view.json',JSON.stringify({view}),{...write,allowOverwrite:true,contentType:'application/json'})
+          return res.json({view})
+        }
         if(action==='unlock')return res.json({ok:true})
         const {author='',cover='',item='',quote='',thought='',page='',noteId,version}=req.body
         if(action==='search'&&line(title,120)){
@@ -85,9 +94,11 @@ export default async function handler(req,res){
           books.unshift({id:randomUUID(),title:title.trim(),author,cover,item,notes:[]})
         }else if(book){
           const idx=book.notes.findIndex(n=>n.id===noteId)
-          if(action==='save'){
+          if(action==='star'&&idx>=0){
+            book.notes[idx].star=book.notes[idx].star?0:now
+          }else if(action==='save'){
             if(typeof quote!=='string'||quote.length>400||typeof thought!=='string'||thought.length>1600||!(quote.trim()||thought.trim())||typeof page!=='string'||!/^\d{0,5}$/.test(page)||noteId&&idx<0)return fail(400,'문장이나 생각을 입력하세요.')
-            const n={id:noteId||randomUUID(),quote:quote.trim(),thought:thought.trim(),page,time:book.notes[idx]?.time||now}
+            const n={star:book.notes[idx]?.star||0,id:noteId||randomUUID(),quote:quote.trim(),thought:thought.trim(),page,time:book.notes[idx]?.time||now}
             if(idx<0)book.notes.unshift(n)
             else book.notes[idx]=n
             books.splice(books.indexOf(book),1);books.unshift(book)
