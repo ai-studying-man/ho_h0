@@ -1,4 +1,4 @@
-import {get,put,head,del,list as listBlobs} from '@vercel/blob'
+import {get,put,head,list as listBlobs} from '@vercel/blob'
 import {randomUUID,createHash,randomBytes,scryptSync,timingSafeEqual} from 'node:crypto'
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store')
@@ -24,10 +24,19 @@ export default async function handler(req,res){
     const notes=room==='notes'
     let stage='auth'
     try{
-      let fileName='reading/v1.json'
-      async function library(){
+      const fileName='reading/v1.json'
+      // Compressed GET responses may carry a weak ETag. Only use the
+      // authoritative HEAD validator after checking it matches the read.
+      const tag=v=>typeof v==='string'?v.replace(/^W\//,''):v
+      async function validator(path,etag){
+        if(!etag?.startsWith('W/'))return etag
+        const meta=await head(path)
+        if(!meta.etag||meta.etag!==tag(etag))throw new Error('Version changed')
+        return meta.etag
+      }
+      async function library(forWrite=false){
         const file=await get(fileName,access)
-        return {books:file?await new Response(file.stream).json():[],version:file?.blob.etag||''}
+        return {books:file?await new Response(file.stream).json():[],version:(forWrite?await validator(fileName,file?.blob.etag):tag(file?.blob.etag))||''}
       }
       if(notes&&action==='read'){
         const [state,settings]=await Promise.all([library(),get('reading/view.json',access)])
@@ -56,7 +65,7 @@ export default async function handler(req,res){
           auth.tries=ok?0:auth.tries+1
           auth.until=0
           if(auth.tries>=5){auth.tries=0;auth.until=now+900000}
-          await put(config,JSON.stringify(auth),{...write,allowOverwrite:true,ifMatch:file.blob.etag})
+          await put(config,JSON.stringify(auth),{...write,allowOverwrite:true,ifMatch:await validator(config,file.blob.etag)})
         }
         if(!ok)return fail(403,'번호가 일치하지 않습니다. 5회 오류 시 15분간 잠깁니다.')
       }else if(action!=='mine')return fail(403,'조회할 수 없습니다.')
@@ -66,29 +75,6 @@ export default async function handler(req,res){
           if(!['article','album','list'].includes(view))return fail(400,'보기 방식을 확인해 주세요.')
           await put('reading/view.json',JSON.stringify({view}),{...write,allowOverwrite:true,contentType:'application/json'})
           return res.json({view})
-        }
-        if(action==='checkVersion'){
-          const copy='diagnostics/'+randomUUID()+'.json'
-          const state=await library(),meta=await head(fileName)
-          const report={get:state.version,head:meta.etag}
-          let created=false
-          try{
-            const saved=await put(copy,JSON.stringify(state.books),{...write,contentType:'application/json'})
-            created=true
-            fileName=copy
-            const clone=await library()
-            report.put=saved.etag;report.copy=clone.version
-            const book=clone.books.find(b=>b.id===id)
-            book.notes.unshift({id:randomUUID(),quote:'ㅁㄴㅇㄹ',page:'',thought:'ㄴㅇㄹ',time:Date.now()})
-            for(const tag of new Set([clone.version,saved.etag])){
-              try{
-                await put(copy,JSON.stringify(clone.books),{...write,contentType:'application/json',allowOverwrite:true,ifMatch:tag})
-                report.success=tag;report.checked=(await library()).books[0].notes.some(n=>n.id===book.notes[0].id)
-                break
-              }catch(e){report.failure=e.name+' '+String(e.message).slice(0,110)}
-            }
-            return res.json(report)
-          }finally{if(created)await del(copy)}
         }
         if(action==='unlock')return res.json({ok:true})
         const {author='',cover='',item='',isbn='',quote='',thought='',page='',noteId,version}=req.body
@@ -113,7 +99,7 @@ export default async function handler(req,res){
           return res.json({results})
         }
         stage='read'
-        const state=await library(),books=state.books
+        const state=await library(true),books=state.books
         const requestId=req.body.requestId
         const saving=action==='save'
         if(saving&&requestId!==undefined&&(typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId)))return fail(400,'저장 번호가 올바르지 않아요.')
@@ -123,7 +109,7 @@ export default async function handler(req,res){
           if(prior.quote!==quote.trim()||prior.thought!==thought.trim()||prior.page!==page)return fail(409,'이미 저장된 기록입니다. 새로고침 후 수정해 주세요.')
           return res.json({...state,savedId:prior.id})
         }
-        if(version!==state.version&&!(saving&&!noteId&&requestId))return fail(409,'다른 창에서 기록이 변경됐어요. 새로고침 후 다시 시도하세요.')
+        if(tag(version)!==state.version&&!(saving&&!noteId&&requestId))return fail(409,'다른 창에서 기록이 변경됐어요. 새로고침 후 다시 시도하세요.')
         const book=books.find(b=>b.id===id)
         if(action==='add'){
           const kyobo=typeof item==='string'&&/^S\d{12}$/.test(item)&&typeof isbn==='string'&&/^\d{13}$/.test(isbn)&&cover==='https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/'+isbn+'.jpg'
@@ -180,6 +166,7 @@ export default async function handler(req,res){
       return res.json({rows,more:paths.length>offset+20})
     }catch(e){
       console.error('board',stage,e.name)
+      if(notes&&(/ETag mismatch|Version changed|Precondition failed/i.test(e.message||'')))return fail(409,'저장 중 책장 버전이 바뀌었어요. 새로고침 후 임시저장 글을 불러와 주세요.')
       if(notes)return fail(503,action==='search'?'교보문고 검색이 지연되고 있어요.':action==='save'?'저장 여부를 확인하지 못했어요. 잠시 후 다시 저장해 주세요.':stage==='write'?'변경 사항을 저장하지 못했어요. 다시 시도해 주세요.':'독서노트에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.')
       return fail(503,'메시지함 연결을 확인해 주세요.')
     }
