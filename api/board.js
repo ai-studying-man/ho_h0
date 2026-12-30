@@ -15,25 +15,31 @@ export default async function handler(req,res){
   const clean=v=>!/씨발|시발놈|개새끼|병신새끼|닥쳐|죽어라|미친놈|미친년|좆같|지랄하/.test(v.normalize('NFKC').replace(/[\s\p{P}\p{Cf}]/gu,''))
   const now=Date.now()
   if(chat)return fail(410,'공개 채팅이 종료되었습니다.')
-  if(room==='inbox'){
+  if(room==='inbox'||room==='notes'){
     const access={access:'private',useCache:false}
     const write={access:'private',addRandomSuffix:false,allowOverwrite:false}
     const digest=v=>createHash('sha256').update(v).digest('hex')
     const config='mail-auth/v1.json'
     const prefix='inbox/'+user+'/'
     try{
-      if(action==='setup'&&digest(String(req.body.token))==='4e2798541a7eedd27d6d9697fca74f06a48fa7a952d033469254c0b65a858e5e'&&validPin){
+      const notes=room==='notes', fileName='reading/v1.json'
+      async function library(){
+        const file=await get(fileName,access)
+        return {books:file?await new Response(file.stream).json():[],version:file?.blob.etag||''}
+      }
+      if(notes&&action==='read')return res.json(await library())
+      if(!notes&&action==='setup'&&digest(String(req.body.token))==='4e2798541a7eedd27d6d9697fca74f06a48fa7a952d033469254c0b65a858e5e'&&validPin){
         const salt=randomBytes(24).toString('hex')
         await put(config,JSON.stringify({salt,hash:scryptSync(pin,salt,32).toString('hex'),tries:0}),write)
         return res.json({ok:true})
       }
-      if(action==='send'){
+      if(!notes&&action==='send'){
         if(!line(body,200)||!clean(body))return fail(400,'욕설과 비방을 제외하고 200자 이내로 작성해 주세요.')
         const name=String(9999999999999-now)+'-'+randomUUID()+'.txt'
         await put(prefix+name,body.trim(),{...write,contentType:'text/plain; charset=utf-8'})
         return res.json({ok:true,id:name})
       }
-      const admin=action==='admin'
+      const admin=notes||action==='admin'
       if(admin){
         if(!validPin)return fail(403,'숫자 4자리를 입력하세요.')
         const file=await get(config,access)
@@ -49,6 +55,51 @@ export default async function handler(req,res){
         }
         if(!ok)return fail(403,'번호가 일치하지 않습니다. 5회 오류 시 15분간 잠깁니다.')
       }else if(action!=='mine')return fail(403,'조회할 수 없습니다.')
+      if(notes){
+        if(action==='unlock')return res.json({ok:true})
+        const {author='',cover='',item='',quote='',thought='',page='',noteId,version}=req.body
+        if(action==='search'&&line(title,120)){
+          const url=new URL('https://www.aladin.co.kr/search/wsearchresult.aspx')
+          url.searchParams.set('SearchWord',title.trim())
+          url.searchParams.set('SearchTarget','Book')
+          const r=await fetch(url,{signal:AbortSignal.timeout(8500)})
+          if(!r.ok)return fail(502,'검색이 지연됩니다. 직접 입력할 수 있어요.')
+          const html=await r.text()
+          const plain=s=>s.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim()
+          const results=[]
+          for(const m of html.matchAll(/<div class="ss_book_box" itemId="(\d+)">([\s\S]*?)(?=<div class="ss_book_box"|$)/gi)){
+            const name=m[2].match(/class="bo3"[^>]*>([\s\S]*?)<\/a>/i)
+            if(!name)continue
+            const by=m[2].match(/<li>\s*<a [^>]*AuthorSearch=[\s\S]*?<\/li>/i)
+            results.push({item:m[1],title:plain(name[1]).slice(0,160),author:plain(by?.[0]||'').slice(0,240),cover:m[2].match(/https:\/\/image\.aladin\.co\.kr\/product\/[\w./-]+?\.(?:jpg|png|webp)/i)?.[0]||''})
+            if(results.length===10)break
+          }
+          return res.json({results})
+        }
+        const state=await library(),books=state.books
+        if(version!==state.version)return fail(409,'다른 창에서 기록이 변경됐어요. 새로고침 후 다시 시도하세요.')
+        const book=books.find(b=>b.id===id)
+        if(action==='add'){
+          if(!line(title,160)||typeof author!=='string'||author.length>240||typeof item!=='string'||!/^\d{0,14}$/.test(item)||typeof cover!=='string'||cover&&!/^https:\/\/image\.aladin\.co\.kr\/product\/[\w./-]+\.(jpg|png|webp)$/i.test(cover))return fail(400,'책 정보를 확인하세요.')
+          if(books.some(b=>item&&b.item===item||b.title===title.trim()&&b.author===author))return fail(409,'이미 책장에 있는 책이에요.')
+          books.unshift({id:randomUUID(),title:title.trim(),author,cover,item,notes:[]})
+        }else if(book){
+          const idx=book.notes.findIndex(n=>n.id===noteId)
+          if(action==='save'){
+            if(typeof quote!=='string'||quote.length>400||typeof thought!=='string'||thought.length>1600||!(quote.trim()||thought.trim())||typeof page!=='string'||!/^\d{0,5}$/.test(page)||noteId&&idx<0)return fail(400,'문장이나 생각을 입력하세요.')
+            const n={id:noteId||randomUUID(),quote:quote.trim(),thought:thought.trim(),page,time:book.notes[idx]?.time||now}
+            if(idx<0)book.notes.unshift(n)
+            else book.notes[idx]=n
+            books.splice(books.indexOf(book),1);books.unshift(book)
+          }else if(action==='remove'&&idx>=0)book.notes.splice(idx,1)
+          else if(action==='empty'&&!book.notes.length)books.splice(books.indexOf(book),1)
+          else return fail(400,'기록을 확인하세요.')
+        }else return fail(400,'책을 확인하세요.')
+        const data=JSON.stringify(books)
+        if(Buffer.byteLength(data)>3000000)return fail(409,'저장 용량을 확인하세요.')
+        const saved=await put(fileName,data,{...write,contentType:'application/json',...(version?{allowOverwrite:true,ifMatch:version}:{})})
+        return res.json({books,version:saved.etag})
+      }
       const scope=admin?'inbox/':prefix
       const paths=[]
       let cursor
