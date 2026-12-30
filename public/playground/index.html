@@ -100,8 +100,11 @@ window.addEventListener('pagehide',()=>{if(pin||modal.open)lock()})
 function renew(){clearTimeout(timer);timer=setTimeout(()=>{lock();toast('작성자 모드가 종료됐어요.')},1800000)}
 content.oninput=()=>{if(pin)renew()}
 async function api(action,params={}){
- const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({room:'notes',action,key:crypto.randomUUID(),version,...(action==='read'?{}:{pin}),...params})})
- const data=await r.json()
+ let r,data
+ try{
+ r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({room:'notes',action,key:crypto.randomUUID(),version,...(action==='read'?{}:{pin}),...params})})
+ data=await r.json()
+ }catch{throw Error(action==='save'?'저장 결과를 확인하지 못했어요. 연결을 확인한 뒤 다시 저장해 주세요.':'독서노트 연결을 확인해 주세요.')}
  if(!r.ok)throw Error(data.error||'다시 시도해 주세요.')
  if(pin)renew()
  return data
@@ -220,14 +223,22 @@ function handle(e){
 }
 $('feed').onclick=content.onclick=handle
 async function change(action,params){
- const data=await api(action,params)
+ let data
+ try{data=await api(action,params)}
+ catch(e){
+   if(action!=='save'||!params.requestId)throw e
+   const fresh=await api('read').catch(()=>null)
+   const saved=fresh?.books.find(b=>b.id===params.id)?.notes.find(n=>n.requestId===params.requestId)
+   if(!saved||saved.quote!==params.quote.trim()||saved.thought!==params.thought.trim()||saved.page!==params.page)throw e
+   data={...fresh,savedId:saved.id}
+ }
  books=data.books;version=data.version;$('query').value='';modal.close()
  const b=books.find(b=>b.id===params.id)
  if(b)expanded.add(b.id)
  render()
  if(action==='add'){if(pin)write(books[0]);return}
  if(b&&view==='album')popup(b)
- const id=action==='save'?'note-'+(params.noteId||b.notes[0].id):'book-'+params.id
+ const id=action==='save'?'note-'+(data.savedId||params.noteId||b.notes[0].id):'book-'+params.id
  history.replaceState(null,'',url()+($(id)?'#'+id:''))
  $(id)?.scrollIntoView({block:'start'});if(!modal.open)toast(action==='save'?'공개 노트에 저장했어요.':'삭제했어요.')
 }
@@ -254,7 +265,44 @@ $('add').onclick=()=>auth(add)
 function write(b,n){
  show(n?'기록 수정':'한줄 쓰기','<b>'+esc(b.title)+'</b><form id="writing"><label>마음에 남은 문장<textarea rows="3" maxlength="400" placeholder="책에서 발견한 한 문장">'+esc(n?.quote)+'</textarea></label><label>쪽수 · 선택<input inputmode="numeric" pattern="[0-9]{0,5}" maxlength="5" placeholder="예) 42" value="'+esc(n?.page)+'"></label><label>나의 생각<textarea rows="4" maxlength="1600" placeholder="이 문장이 오늘 내게 남긴 생각">'+esc(n?.thought)+'</textarea></label><small>문장이나 생각 중 하나만 작성해도 돼요.</small><button class="primary">공개 저장</button>'+(n?'<button type="button" class="danger" id="del">기록 삭제</button>':'')+'</form>')
  const f=$('writing')
- f.onsubmit=e=>{e.preventDefault();run(f.querySelector('.primary'),()=>change('save',{id:b.id,noteId:n?.id,quote:f[0].value,page:f[1].value,thought:f[2].value}))}
+ const storageKey='reading.draft.v2.'+b.id+'.'+(n?.id||'new')
+ let requestId=crypto.randomUUID(),sent=false
+ const status=f.querySelector('small')
+ const values=()=>({quote:f[0].value,page:f[1].value,thought:f[2].value})
+ function clear(){
+   try{if(JSON.parse(localStorage.getItem(storageKey))?.requestId===requestId)localStorage.removeItem(storageKey)}catch{}
+ }
+ function persist(){
+   try{
+     localStorage.setItem(storageKey,JSON.stringify({...values(),requestId,sent}))
+     status.textContent='이 기기에 임시저장됨 · 공개 저장 전까지 유지돼요.'
+   }catch{status.textContent='기기 임시저장을 사용할 수 없어요. 닫기 전에 글을 복사해 주세요.'}
+ }
+ try{
+   const draft=JSON.parse(localStorage.getItem(storageKey))
+   if(draft?.requestId){
+     requestId=draft.requestId
+     if(b.notes.some(x=>x.requestId===requestId)){clear();requestId=crypto.randomUUID()}
+     else if(confirm('이 책의 임시저장 글을 불러올까요?')){
+       f[0].value=draft.quote;f[1].value=draft.page;f[2].value=draft.thought;sent=!!draft.sent
+       status.textContent='임시저장 글을 복구했어요. 내용을 확인한 뒤 공개 저장해 주세요.'
+     }else requestId=crypto.randomUUID()
+   }
+ }catch{}
+ f.oninput=()=>{if(sent){requestId=crypto.randomUUID();sent=false}persist()}
+ f.onsubmit=e=>{
+   e.preventDefault()
+   const button=f.querySelector('.primary')
+   if(button.disabled)return
+   const payload={id:b.id,noteId:n?.id,requestId,...values()}
+   sent=true;persist()
+   run(button,async()=>{
+     const fields=f.querySelectorAll('input,textarea,#del')
+     fields.forEach(x=>x.disabled=true)
+     try{await change('save',payload);clear()}
+     finally{fields.forEach(x=>x.disabled=false)}
+   })
+ }
  if(n)$('del').onclick=()=>{if(confirm('이 기록을 삭제할까요?'))run($('del'),()=>change('remove',{id:b.id,noteId:n.id}))}
 }
 function jump(){
