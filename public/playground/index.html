@@ -82,7 +82,27 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 <div id="shelf" role="group" aria-label="책장 보기 방식"></div><div class="row" id="find" hidden><input type="search" id="query" placeholder="책, 저자, 문장 검색" aria-label="독서 기록 검색"><select id="order" aria-label="책 정렬"><option value="recent">최근 기록순</option><option value="name">도서명순</option><option value="star">즐겨찾기순</option></select></div><div id="feed"></div>
 <footer><a href="/">← 프로필로 돌아가기</a></footer></main>
 <dialog id="modal"><div class="tools"><h2 id="heading"></h2><button id="close" aria-label="닫기">×</button></div><div id="content"></div><div id="error" role="alert"></div></dialog>
-<div id="toast" role="status"></div>
+<dialog id="exportBox" aria-label="독서노트 공유">
+<div class="tools"><h2 id="scope">공유하기</h2><button id="dismiss" aria-label="공유 닫기">×</button></div>
+<div class="row" id="design"><button id="classic">Classic</button><button id="modern">Modern</button></div>
+<div id="frame"><img id="preview" alt="저장할 이미지 미리보기" hidden><small id="loading">이미지 준비 중…</small></div>
+<div class="tools" id="pager" hidden><button id="prev">← 이전</button><output id="page"></output><button id="next">다음 →</button></div>
+<div id="exportStatus" role="status"></div>
+<div class="row"><button class="soft" id="sendLink">링크 공유</button><button class="primary" id="savePng" disabled>이미지로 저장</button></div>
+</dialog>
+<style>
+#exportBox{padding:16px 20px calc(18px + env(safe-area-inset-bottom));max-height:96dvh}
+#exportBox .row button{flex:1}#dismiss{font-size:26px;width:40px}
+#design{background:#f2f4f6;border-radius:14px;padding:4px;margin:8px 0 14px}
+#design button{border-radius:11px;line-height:38px;color:#606d80;font-weight:650}
+#design [aria-pressed=true]{background:white;color:#1b64da;box-shadow:0 2px 5px #1232}
+#design #classic[aria-pressed=true]{background:#f9f1de;color:#644b31}
+#frame{width:min(100%,42dvh);aspect-ratio:4/5;margin:auto;display:grid;place-items:center;border-radius:8px;background:#f3f4f6;box-shadow:0 2px 12px #1027471c;overflow:hidden}
+#preview{width:100%;display:block}
+#exportStatus{font-size:13px;text-align:center;color:#56657b;margin:12px auto;line-height:1.45}
+#exportBox .primary,#exportBox .soft{min-height:48px;padding:8px}
+.bookShare{font-size:13px;color:#1b64da;min-height:40px;padding:0 5px;font-weight:600}
+</style><div id="toast" role="status"></div>
 <script type="module">
 const $=s=>document.getElementById(s),modal=$('modal'),content=$('content')
 let books=[],version='',pin='',filter='',timer,noticeTimer,session=0
@@ -131,13 +151,168 @@ function auth(next){
 const cover=b=>'<span class="cover"><span>'+esc(b.title)+'</span>'+(b.cover?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="'+esc(b.cover)+'">':'')+'</span>'
 document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true)
 const url=()=>location.origin+location.pathname
-async function share(n,b){
- const link=url()+(n?'#note-'+n.id:'')
- const text=n?[b.title,n.quote?'“'+n.quote+'”':'',n.thought].filter(Boolean).join('\n'):'정연호의 독서노트, 끄적끄적'
- try{if(navigator.share)return await navigator.share({title:b?.title||'끄적끄적',text,url:link})
- await navigator.clipboard.writeText(link);toast('링크를 복사했어요.')}catch(e){if(e.name!=='AbortError')prompt('공유 링크',link)}
+const box=$('exportBox'),preview=$('preview')
+let theme='classic',shareBook,shareNote,linkTarget,parts=[],cursor=0,revision=0,pngURL
+try{if(localStorage.readingTheme==='modern')theme='modern'}catch{}
+const covers=new Map()
+const graphemes=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ko',{granularity:'grapheme'}):null
+function loadCover(b){
+ if(!b.cover)return Promise.resolve(null)
+ if(!covers.has(b.cover))covers.set(b.cover,new Promise(resolve=>{
+   const img=new Image()
+   img.onload=()=>resolve(img)
+   img.onerror=()=>{covers.delete(b.cover);resolve(null)}
+   img.src='/api/reading-cover?src='+encodeURIComponent(b.cover)
+ }))
+ return covers.get(b.cover)
+}
+function dispose(){if(pngURL)URL.revokeObjectURL(pngURL);pngURL=null;preview.removeAttribute('src')}
+box.onclose=()=>{revision++;dispose();parts=[]}
+$('dismiss').onclick=()=>box.close()
+$('sendLink').onclick=async()=>{
+ try{
+  if(navigator.share)await navigator.share({title:shareBook?.title||'끄적끄적',text:shareNote?[shareBook.title,shareNote.quote,shareNote.thought].filter(Boolean).join('\n'):shareBook?shareBook.title+' · 정연호의 독서노트':'정연호의 독서노트, 끄적끄적',url:linkTarget})
+  else{await navigator.clipboard.writeText(linkTarget);$('exportStatus').textContent='링크를 복사했어요.'}
+ }catch(e){if(e.name!=='AbortError')prompt('공유 링크',linkTarget)}
+}
+$('savePng').onclick=()=>{
+ if(!pngURL)return
+ const a=document.createElement('a')
+ a.href=pngURL;a.download='끄적끄적_'+(shareBook?.title||'서재').replace(/[^가-힣a-zA-Z0-9_-]/g,'_').slice(0,40)+'_'+theme+'_'+(cursor+1)+'.png'
+ document.body.append(a);a.click();a.remove()
+ $('exportStatus').textContent='다운로드가 안 되면 미리보기를 길게 눌러 저장해 주세요.'
+}
+function share(n,b){
+ shareNote=n;shareBook=b;cursor=0
+ linkTarget=url()+(n?'#note-'+n.id:b?'#book-'+b.id:'')
+ $('scope').textContent=n?'기록 공유':b?'책 공유':'서재 공유'
+ if(!box.open)box.showModal()
+ prepare()
 }
 $('shareAll').onclick=()=>share()
+for(const style of ['classic','modern'])$(style).onclick=()=>{
+ if(theme===style)return
+ theme=style;try{localStorage.readingTheme=style}catch{}
+ const old=parts[cursor]?.note
+ prepare(old)
+}
+$('prev').onclick=()=>{if(cursor>0){cursor--;paint()}}
+$('next').onclick=()=>{if(cursor+1<parts.length){cursor++;paint()}}
+const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350
+const ctx=canvas.getContext('2d')
+const serif='"Noto Serif CJK KR","AppleMyungjo",Batang,serif',sans='"Pretendard Variable",Pretendard,"Noto Sans CJK KR",system-ui,sans-serif'
+function font(size,weight=500,bookish=false){ctx.font=weight+' '+size+'px '+(bookish&&theme==='classic'?serif:sans)}
+function wrap(text,width){
+ const result=[]
+ for(const line of text.split('\n')){
+  let s=''
+  for(const ch of graphemes?Array.from(graphemes.segment(line),g=>g.segment):line){
+   if(s&&ctx.measureText(s+ch).width>width){result.push(s);s=''}
+   s+=ch
+  }
+  result.push(s)
+ }
+ return result
+}
+function waiting(){
+ $('loading').hidden=false;$('loading').textContent='이미지 준비 중…';preview.hidden=true;$('savePng').disabled=true
+ $('exportStatus').textContent='';$('pager').hidden=true
+}
+async function prepare(old){
+ const rev=++revision;waiting()
+ for(const id of ['classic','modern'])$(id).setAttribute('aria-pressed',theme===id)
+ const b=shareBook
+ const notes=shareNote?[shareNote]:b?sorted(b):[]
+ const sample=[b?.title,b?.author,...notes.flatMap(n=>[n.quote,n.thought])].join('').slice(0,3000)
+ await Promise.race([document.fonts.load('500 36px "Pretendard Variable"',sample||'독서').catch(()=>{}),new Promise(r=>setTimeout(r,1200))])
+ if(rev!==revision)return
+ parts=[]
+ if(!b){
+  for(let i=0;i<Math.max(1,books.length);i+=6)parts.push({shelf:books.slice(i,i+6)})
+ }else if(!notes.length)parts.push({lines:[]})
+ for(const note of notes){
+  let lines=[],height=0
+  function flush(){parts.push({lines,note,height});lines=[];height=0}
+  for(const [kind,value] of [['quote',note.quote],['thought',note.thought]]){
+   if(!value)continue
+   const q=kind==='quote',step=q?68:56
+   font(q?45:36,q?700:500,true)
+   const rows=wrap(value,854)
+   let fresh=true
+   for(const row of rows){
+    if(height+step+(fresh?96:0)>785){flush();fresh=true}
+    if(fresh){height+=74;lines.push({label:q?'마음에 남은 문장':'나의 생각',y:height});height+=22;fresh=false}
+    height+=step;lines.push({row,q,y:height-16})
+   }
+  }
+  flush()
+ }
+ cursor=old?Math.max(0,parts.findIndex(p=>p.note===old)):0
+ paint()
+}
+async function paint(){
+ const rev=++revision;waiting()
+ const part=parts[cursor],b=shareBook,classic=theme==='classic'
+ if(!part)return
+ const set=part.shelf||[b],imgs=await Promise.all(set.map(loadCover))
+ if(rev!==revision)return
+ const ink=classic?'#302b26':'#191f28',muted=classic?'#786856':'#58677d',accent=classic?'#935832':'#1b64da'
+ function rect(x,y,w,h,c,r=0){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+ function text(str,x,y,c,max=920){
+  ctx.fillStyle=c
+  let s=String(str||'')
+  if(ctx.measureText(s).width>max){while(s.length&&ctx.measureText(s+'…').width>max)s=s.slice(0,-1);s+='…'}
+  ctx.fillText(s,x,y)
+ }
+ function book(book,img,x,y,w,h){
+  ctx.save();ctx.shadowColor='#17243c26';ctx.shadowBlur=20;ctx.shadowOffsetY=9
+  if(img){
+   const ratio=Math.min(w/img.width,h/img.height)
+   ctx.drawImage(img,x+(w-img.width*ratio)/2,y+(h-img.height*ratio)/2,img.width*ratio,img.height*ratio)
+  }else{
+   rect(x,y,w,h,classic?'#67503d':'#2357a9',7);ctx.shadowColor='transparent'
+   font(w>160?24:18,700,true);wrap(book.title,w-32).slice(0,4).forEach((s,i)=>text(s,x+16,y+52+i*34,'white',w-32))
+  }
+  ctx.restore()
+ }
+ rect(0,0,1080,1350,classic?'#faf4e8':'#ffffff')
+ if(classic){rect(0,0,18,1350,'#d9c7ac');rect(80,139,920,2,'#cbb99f')}
+ else{rect(0,0,1080,12,'#3182f6');rect(80,138,920,2,'#e5ebf3')}
+ font(41,700,true);text('끄적끄적',80,97,ink)
+ font(26,600);text('정연호의 독서노트',790,94,accent,220)
+ if(part.shelf){
+  font(50,700,true);text('내가 읽은 책  '+books.length+'권',80,231,ink)
+  part.shelf.forEach((v,i)=>{
+   const x=80+i%3*316,y=282+Math.floor(i/3)*470
+   book(v,imgs[i],x+32,y,222,320)
+   font(29,700);wrap(v.title,278).slice(0,2).forEach((s,j)=>text(s,x+4,y+370+j*40,ink,280))
+  })
+ }else{
+  book(b,imgs[0],80,179,138,199)
+  font(43,700,true);const title=wrap(b.title,724)
+  title.slice(0,2).forEach((s,i)=>text(s,258,243+i*55,ink,724))
+  font(26);text(b.author||'독서노트',258,352,muted,724)
+  if(!classic)rect(64,425,952,792,'#f3f7fe',36)
+  else rect(80,422,920,2,'#d8cbb8')
+  const y=414+Math.min(260,(785-(part.height||0))*.43)
+  for(const line of part.lines){
+   if(line.label){font(28,700);text(line.label,112,y+line.y,accent)}
+   else{font(line.q?45:36,line.q?700:500,true);text(line.row,112,y+line.y,ink,864)}
+  }
+  if(!part.note){font(42,700,true);text('함께 읽고 싶은 책',112,757,accent);font(34,500,true);wrap(b.title,850).slice(0,5).forEach((s,i)=>text(s,112,843+i*58,ink))}
+ }
+ rect(80,1243,920,2,classic?'#cbb99f':'#e5ebf3')
+ font(25,500);text(part.note?new Date(part.note.time).toLocaleDateString('ko-KR')+(part.note.page?'   ·   p. '+part.note.page:''):'yeonhojung.vercel.app',80,1303,muted)
+ font(25,600);ctx.textAlign='right';text(parts.length>1?String(cursor+1).padStart(2,'0')+' / '+parts.length:part.note?'yeonhojung.vercel.app':'끄적끄적',1000,1303,accent,440);ctx.textAlign='left'
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+ if(rev!==revision)return
+ if(!blob){$('loading').textContent='이미지를 만들지 못했어요.';return}
+ dispose();preview.src=pngURL=URL.createObjectURL(blob);preview.hidden=false;$('loading').hidden=true
+ $('pager').hidden=parts.length<2;$('prev').disabled=!cursor;$('next').disabled=cursor===parts.length-1
+ $('page').textContent=(cursor+1)+' / '+parts.length
+ $('savePng').disabled=false
+ $('exportStatus').textContent=set.some((v,i)=>v.cover&&!imgs[i])?'불러오지 못한 표지는 제목으로 표시했어요.':parts.length>1?'현재 보이는 한 장씩 저장할 수 있어요.':'PNG · 1080 × 1350'
+}
 function info(b){
  const legacy=/^\d+$/.test(b.item||'')
  const link=legacy?'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId='+b.item:b.item?'https://product.kyobobook.co.kr/detail/'+b.item:'https://search.kyobobook.co.kr/search?keyword='+encodeURIComponent(b.title)
@@ -177,7 +352,7 @@ function card(b,popup=false){
  const label=list?(open?'접기':'펼치기'):(open?'그만 볼래':'생각 컨닝')
  const toggle='<button class="toggle" data-act="toggle" aria-expanded="'+open+'"><span>'+label+'</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 5.75 8 10.25 12.5 5.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
  return '<section data-book="'+b.id+'" id="book-'+b.id+'"><div class="book"><button aria-label="'+title+' 책 정보" data-act="info">'+cover(b)+'</button><div class="meta"><h3>'+title+'</h3><small>'+esc(b.author)+'　·　'+total+'</small>'+
- (pin?'<button class="soft" data-act="write">✎ 한줄 쓰기</button>':'')+'</div>'+(list&&count?toggle:'')+'</div>'+
+ '<button class="bookShare" data-act="shareBook">책 공유 ↗</button>'+(pin?'<button class="soft" data-act="write">✎ 한줄 쓰기</button>':'')+'</div>'+(list&&count?toggle:'')+'</div>'+
  (count?(open?ns.map(n=>note(n,b)).join(''):'')+
  (!popup&&(!list||open)?toggle:''):
  pin?'<button class="danger" data-act="empty">빈 책 삭제</button>':'<small>아직 남긴 기록이 없어요.</small>')+'</section>'
@@ -211,6 +386,7 @@ function handle(e){
  if(y<0&&!expanded.has(b.id))$('book-'+b.id).scrollIntoView({block:'start'})
  return}
  case 'info':return info(b)
+ case 'shareBook':return share(null,b)
  case 'share':return share(n,b)
  case 'write':case 'edit':return auth(()=>write(b,n))
  case 'star':return run(x,async()=>{
@@ -307,6 +483,7 @@ function write(b,n){
 }
 function jump(){
  const id=location.hash.slice(1)
+ if(id.startsWith('book-')){const target=books.find(b=>'book-'+b.id===id);if(target)popup(target);return}
  if(!id.startsWith('note-'))return
  const b=books.find(b=>b.notes.some(n=>'note-'+n.id===id))
  if(!b)return
