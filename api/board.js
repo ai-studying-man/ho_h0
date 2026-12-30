@@ -1,4 +1,4 @@
-import {get,put,del,list as listBlobs} from '@vercel/blob'
+import {get,put,list as listBlobs} from '@vercel/blob'
 import {randomUUID,createHash,randomBytes,scryptSync,timingSafeEqual} from 'node:crypto'
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store')
@@ -22,7 +22,7 @@ export default async function handler(req,res){
     const config='mail-auth/v1.json'
     const prefix='inbox/'+user+'/'
     const notes=room==='notes'
-    let stage='auth',probe
+    let stage='auth'
     try{
       let fileName='reading/v1.json'
       async function library(){
@@ -89,11 +89,6 @@ export default async function handler(req,res){
           }
           return res.json({results})
         }
-        if(action==='save'&&req.body.checkStorage===true){
-          fileName='diagnostics/'+randomUUID()+'.json'
-          await put(fileName,JSON.stringify([{id,notes:[]}]),{...write,contentType:'application/json'})
-          probe=fileName
-        }
         stage='read'
         const state=await library(),books=state.books
         const requestId=req.body.requestId
@@ -132,7 +127,6 @@ export default async function handler(req,res){
         for(let attempt=0;attempt<3;attempt++){
           try{
             const saved=await put(fileName,data,{...write,contentType:'application/json',...(state.version?{allowOverwrite:true,ifMatch:state.version}:{})})
-            if(probe)return res.json({verified:!!committed((await library()).books)})
             return res.json({books,version:saved.etag,savedId:committed(books)?.id})
           }catch(e){
             if(!saving||!requestId)throw e
@@ -165,7 +159,7 @@ export default async function handler(req,res){
       console.error('board',stage,e.name)
       if(notes)return fail(503,action==='search'?'교보문고 검색이 지연되고 있어요.':action==='save'?'저장 여부를 확인하지 못했어요. 잠시 후 다시 저장해 주세요.':stage==='write'?'변경 사항을 저장하지 못했어요. 다시 시도해 주세요.':'독서노트에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.')
       return fail(503,'메시지함 연결을 확인해 주세요.')
-    }finally{if(probe)await del(probe)}
+    }
   }
   const publicMessage=m=>({id:m.id,body:m.body,time:m.time,mine:m.owner===user,alias:createHash('sha256').update(path+m.owner).digest('hex').slice(0,6)})
   const derive=salt=>scryptSync(pin,salt,32)
