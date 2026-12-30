@@ -136,8 +136,9 @@ async function share(n,b){
 }
 $('shareAll').onclick=()=>share()
 function info(b){
- const link=b.item?'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId='+b.item:'https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord='+encodeURIComponent(b.title)
- show('책 정보','<div class="book">'+cover(b)+'<div class="meta"><h3>'+esc(b.title)+'</h3><small>'+esc(b.author)+'</small>기록 '+b.notes.length+'개</div></div><a class="primary" target="_blank" rel="noopener noreferrer" href="'+link+'">알라딘에서 '+(b.item?'상세 정보 보기':'책 검색하기')+' ↗</a>')
+ const legacy=/^\d+$/.test(b.item||'')
+ const link=legacy?'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId='+b.item:b.item?'https://product.kyobobook.co.kr/detail/'+b.item:'https://search.kyobobook.co.kr/search?keyword='+encodeURIComponent(b.title)
+ show('책 정보','<div class="book">'+cover(b)+'<div class="meta"><h3>'+esc(b.title)+'</h3><small>'+esc(b.author)+'</small>기록 '+b.notes.length+'개</div></div><a class="primary" target="_blank" rel="noopener noreferrer" href="'+link+'">'+(legacy?'알라딘':'교보문고')+'에서 '+(b.item?'상세 정보 보기':'책 검색하기')+' ↗</a>')
 }
 const modes={album:'앨범형',article:'기사형',list:'목록형'},expanded=new Set()
 let defaultView='album',view='album'
@@ -231,7 +232,7 @@ async function change(action,params){
  $(id)?.scrollIntoView({block:'start'});if(!modal.open)toast(action==='save'?'공개 노트에 저장했어요.':'삭제했어요.')
 }
 function add(){
- show('책 추가','<form id="search"><div class="row"><input required maxlength="120" aria-label="도서 검색" placeholder="책 제목, 저자 또는 ISBN"><button class="primary">검색</button></div><small>알라딘 국내도서 · 선택한 책이 공개됩니다.</small></form><div id="results"></div><details><summary>직접 입력하기</summary><form id="manual"><input aria-label="제목" maxlength="160" required placeholder="책 제목"><input aria-label="저자" maxlength="240" placeholder="저자 · 출판사"><button class="soft">책장에 추가</button></form></details>')
+ show('책 추가','<form id="search"><div class="row"><input required maxlength="120" aria-label="도서 검색" placeholder="책 제목, 저자 또는 ISBN"><button class="primary">검색</button></div><small>교보문고 도서 · 선택한 책이 공개됩니다.</small></form><div id="results"></div><details><summary>직접 입력하기</summary><form id="manual"><input aria-label="제목" maxlength="160" required placeholder="책 제목"><input aria-label="저자" maxlength="240" placeholder="저자 · 출판사"><button class="soft">책장에 추가</button></form></details>')
  const results=$('results')
  $('search').onsubmit=e=>{
  e.preventDefault();const f=e.target
@@ -240,7 +241,7 @@ function add(){
  let data
  try{data=await api('search',{title:f[0].value})}finally{results.textContent=''}
  if(!results.isConnected)return
- if(!data.results.length)results.textContent='검색 결과가 없어요. 제목을 줄이거나 직접 입력해 주세요.'
+ if(!data.results.length)results.textContent='교보문고에서 찾지 못했어요. 제목을 줄이거나 직접 입력해 주세요.'
  for(const b of data.results){
  const x=document.createElement('button');x.className='row';x.innerHTML=cover(b)+'<span class="meta"><b>'+esc(b.title)+'</b><small>'+esc(b.author)+'</small></span><span>＋</span>'
  x.onclick=()=>run(x,()=>change('add',b));results.append(x)
