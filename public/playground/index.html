@@ -52,12 +52,33 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
  #empty:before{animation:floatBook 2.6s ease-in-out infinite alternate}
 }
 @media(prefers-reduced-motion:reduce){button,a{transition:none}}
+#shelf{background:#e5e8eb;border-radius:15px;padding:4px;gap:0;margin:6px 0 12px}
+#shelf button{flex:1;font-size:14px;font-weight:650;color:#586575;height:40px;border-radius:12px}
+#shelf button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #12234212;color:#1765d4}
+#find input,#order{background:white;height:44px;border-radius:13px;margin:0}
+#order{font:inherit;font-size:13px;color:#4e5968;border:none;padding:0 6px}
+.album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 12px;margin-top:20px}
+.tile{text-align:left;display:flex;flex-direction:column;min-width:0}
+.tile .cover{width:100%;margin-bottom:10px}.tile b{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tile small{font-size:12px;margin-top:4px}
+.list section{padding:14px;margin:9px 0;border-radius:18px}
+.list .book{padding:0;gap:11px}.list .cover{width:46px}.list h3{font-size:16px}.list .meta small{font-size:12px;margin:3px 0}
+.list article{margin-top:12px}
+.toggle{width:100%;color:#1b64da;background:#f2f7ff;border-radius:12px;padding:12px 4px;font-weight:600;font-size:14px}
+.book .toggle{width:auto;flex:none;background:none;font-size:13px}
+.preview .words,.preview blockquote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#content section{margin:10px 0;padding:0;box-shadow:none}
+.gold,.tools button.star[aria-pressed=true]{color:#db9300}
+.tools button.star{font-size:24px;width:42px;justify-content:center;color:#8794a5}
+.choice{display:flex;align-items:center;gap:10px;background:#f2f4f6;padding:14px;border-radius:14px}
+.choice input{width:18px;height:18px;margin:0;accent-color:#3182f6}
+#logout{width:100%;margin-top:12px}
+@media(prefers-reduced-motion:no-preference){article:not(.preview){animation:rise 150ms ease-out}}
 </style></head>
 <body><main>
-<nav><a href="/"><img src="/portrait.webp" alt=""> 정연호의 프로필</a><button id="owner">작성자 로그인</button></nav>
-<header><div><div class="sub">나만의 독서노트,</div><h1>끄적끄적</h1></div><button class="primary" id="add">＋ 책 추가</button></header>
+<nav><a href="/"><img src="/portrait.webp" alt=""> 정연호의 프로필</a><button id="owner">⚙ 설정</button></nav>
+<header><div><div class="sub">나만의 독서노트,</div><h1>끄적끄적</h1></div><button class="primary" id="add" hidden>＋ 책 추가</button></header>
 <div class="tools"><span id="count">책장을 펼치는 중…</span><button id="shareAll">노트 공유 ↗</button></div>
-<div id="shelf"></div><div id="feed"></div>
+<div id="shelf" role="group" aria-label="책장 보기 방식"></div><div class="row" id="find" hidden><input type="search" id="query" placeholder="책, 저자, 문장 검색" aria-label="독서 기록 검색"><select id="order" aria-label="책 정렬"><option value="recent">최근 기록순</option><option value="name">도서명순</option><option value="star">즐겨찾기순</option></select></div><div id="feed"></div>
 <footer><a href="/">← 프로필로 돌아가기</a></footer></main>
 <dialog id="modal"><div class="tools"><h2 id="heading"></h2><button id="close" aria-label="닫기">×</button></div><div id="content"></div><div id="error" role="alert"></div></dialog>
 <div id="toast" role="status"></div>
@@ -72,6 +93,7 @@ function show(title,html){
  modal.scrollTop=0;content.querySelector('input,textarea')?.focus()
 }
 $('close').onclick=()=>modal.close()
+modal.onclose=()=>{if(!modal.open)content.replaceChildren()}
 function lock(){session++;pin='';clearTimeout(timer);modal.close();content.replaceChildren();render()}
 window.addEventListener('pagehide',()=>{if(pin||modal.open)lock()})
 function renew(){clearTimeout(timer);timer=setTimeout(()=>{lock();toast('작성자 모드가 종료됐어요.')},1800000)}
@@ -101,7 +123,7 @@ function auth(next){
  pin=code;renew();modal.close();render();next()
  })}
 }
-$('owner').onclick=()=>pin?lock():auth(()=>toast('작성자 모드가 열렸어요.'))
+
 const cover=b=>'<span class="cover"><span>'+esc(b.title)+'</span>'+(b.cover?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="'+esc(b.cover)+'">':'')+'</span>'
 document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true)
 const url=()=>location.origin+location.pathname
@@ -116,60 +138,95 @@ function info(b){
  const link=b.item?'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId='+b.item:'https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord='+encodeURIComponent(b.title)
  show('책 정보','<div class="book">'+cover(b)+'<div class="meta"><h3>'+esc(b.title)+'</h3><small>'+esc(b.author)+'</small>기록 '+b.notes.length+'개</div></div><a class="primary" target="_blank" rel="noopener noreferrer" href="'+link+'">알라딘에서 '+(b.item?'상세 정보 보기':'책 검색하기')+' ↗</a>')
 }
-function render(){
- $('owner').textContent=pin?'작성 종료':'작성자 로그인'
- $('count').textContent='책 '+books.length+'권  ·  기록 '+books.reduce((s,b)=>s+b.notes.length,0)+'개'
- $('shelf').innerHTML=books.length>1?[{id:'',title:'전체'},...books].map(b=>'<button class="pill '+(b.id===filter?'active':'')+'" data-filter="'+b.id+'">'+esc(b.title)+'</button>').join(''):''
- $('feed').innerHTML=books.length?books.map(b=>
- '<section '+(filter&&filter!==b.id?'hidden':'')+' id="book-'+b.id+'"><div class="book"><button aria-label="'+esc(b.title)+' 책 정보" data-act="info">'+cover(b)+'</button><div class="meta"><h3>'+esc(b.title)+'</h3><small>'+esc(b.author)+'<br>기록 '+b.notes.length+'개</small>'+
- '<button class="soft" data-act="write">✎ 한줄 쓰기</button>'+'</div></div>'+
- (b.notes.map((n,i)=>'<article id="note-'+n.id+'"><div class="tools"><span class="label">'+String(b.notes.length-i).padStart(2,'0')+(n.page?'　p. '+esc(n.page):'')+'</span><small>'+new Date(n.time).toLocaleDateString('ko-KR')+'</small></div>'+
+const modes={article:'기사형',album:'앨범형',list:'목록형'},expanded=new Set()
+let defaultView='article',view='article'
+const pref='reading.layout.v1'
+function choose(v,remember=true){
+ view=v;expanded.clear()
+ try{if(remember)localStorage.setItem(pref,v);else localStorage.removeItem(pref)}catch{}
+ render()
+}
+function settings(){
+ show('설정','<form id="setting"><b>처음 방문할 때 보이는 화면</b><small>직접 선택한 방문자는 마지막으로 본 방식이 유지돼요.</small>'+Object.entries(modes).map(([k,v])=>'<label class="choice"><input type="radio" name="layout" value="'+k+'" '+(k===defaultView?'checked':'')+'>'+v+'</label>').join('')+'<button class="primary">기본 화면 저장</button></form><button class="soft" id="logout">작성 종료</button>')
+ const f=$('setting')
+ f.onsubmit=e=>{e.preventDefault();run(f.querySelector('button'),async()=>{
+ const data=await api('view',{view:f.elements.layout.value})
+ defaultView=data.view;choose(defaultView,false);modal.close();toast('기본 화면을 '+modes[defaultView]+'으로 저장했어요.')
+ })}
+ $('logout').onclick=lock
+}
+$('owner').onclick=()=>auth(settings)
+function sorted(b){return [...b.notes].sort((a,b)=>(b.star||0)-(a.star||0)||b.time-a.time)}
+function note(n,b,preview=false){
+ const number=b.notes.length-b.notes.indexOf(n)
+ return '<article id="note-'+n.id+'" class="'+(preview?'preview':'')+'"><div class="tools"><span class="row"><span class="label">'+String(number).padStart(2,'0')+(n.page?'　p. '+esc(n.page):'')+'</span>'+
+ (pin?'<button class="star" data-act="star" aria-pressed="'+!!n.star+'" aria-label="즐겨찾기">'+(n.star?'★':'☆')+'</button>':n.star?'<span class="gold">★</span>':'')+'</span><small>'+new Date(n.time).toLocaleDateString('ko-KR')+'</small></div>'+
  (n.quote?'<blockquote><mark>“'+esc(n.quote)+'”</mark></blockquote>':'')+
- (n.thought?'<div class="thought"><div class="label">나의 생각</div>'+esc(n.thought)+'</div>':'')+
- '<div class="tools"><span>'+(pin?'<button data-act="edit">수정</button>':'')+'</span><button data-act="share">이 기록 공유 ↗</button></div></article>').join('')||
- (pin?'<button class="danger" data-act="empty">빈 책 삭제</button>':'<small>아직 남긴 기록이 없어요.</small>'))+'</section>').join(''):
- '<div class="paper" id="empty"><h2>첫 문장을 기다리는 중</h2><p class="sub">책에서 만난 문장과<br>그때 떠오른 생각을 모으는 곳이에요.</p><button class="soft" id="start">＋ 첫 책 추가</button></div>'
- if($('start'))$('start').onclick=()=>auth(add)
+ (n.thought?'<div class="thought"><div class="label">나의 생각</div><div class="words">'+esc(n.thought)+'</div></div>':'')+
+ '<div class="tools"><span>'+(pin?'<button data-act="edit">수정</button>':'')+'</span><button data-act="share">이 기록 공유 ↗</button></div></article>'
 }
-function selectBook(id){
- filter=books.some(b=>b.id===id)?id:''
- for(const s of $('feed').children)s.hidden=!!filter&&s.id!=='book-'+filter
- for(const x of $('shelf').children){
-   const active=x.dataset.filter===filter
-   x.classList.toggle('active',active);x.setAttribute('aria-pressed',active)
-   if(active)x.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
- }
+function card(b,popup=false){
+ const list=view==='list'&&!popup,open=popup||expanded.has(b.id),ns=sorted(b),count=ns.length
+ const title=esc(b.title),total='기록 '+count+'개'
+ if(view==='album'&&!popup)return '<button class="tile" data-book="'+b.id+'" data-act="open">'+cover(b)+'<b>'+title+'</b><small>'+(ns[0]?.star?'<span class="gold">★ </span>':'')+total+'</small></button>'
+ const toggle='<button class="toggle" data-act="toggle" aria-expanded="'+open+'">'+(open?'접기 ⌃':list?'펼치기 ⌄':count>1?'나머지 기록 '+(count-1)+'개 펼치기 ⌄':'전체 읽기 ⌄')+'</button>'
+ return '<section data-book="'+b.id+'" id="book-'+b.id+'"><div class="book"><button aria-label="'+title+' 책 정보" data-act="info">'+cover(b)+'</button><div class="meta"><h3>'+title+'</h3><small>'+esc(b.author)+'　·　'+total+'</small>'+
+ (pin?'<button class="soft" data-act="write">✎ 한줄 쓰기</button>':'')+'</div>'+(list&&count?toggle:'')+'</div>'+
+ (count?(open?ns:list?[]:ns.slice(0,1)).map(n=>note(n,b,!open&&(count>1||n.thought.length>55||n.quote.length>55||n.thought.includes("\n")||n.quote.includes("\n")))).join('')+
+ (!popup&&(!list||open)&&(count>1||list||ns[0].thought.length>55||ns[0].quote.length>55||ns[0].thought.includes('\n')||ns[0].quote.includes('\n'))?toggle:''):
+ pin?'<button class="danger" data-act="empty">빈 책 삭제</button>':'<small>아직 남긴 기록이 없어요.</small>')+'</section>'
 }
-$('shelf').onclick=e=>{
- const x=e.target.closest('button')
- if(!x||x.dataset.filter===filter)return
- const id=x.dataset.filter
- if(id)history[filter?'replaceState':'pushState']({book:id},'',url())
- else if(history.state?.book)history.back()
- else history.replaceState(null,'',url())
- selectBook(id)
+function popup(b){show('독서 기록',card(b,true))}
+function render(){
+ $('owner').textContent=pin?'⚙ 설정 · 작성 중':'⚙ 설정'
+ $('add').hidden=!pin
+ $('count').textContent='책 '+books.length+'권  ·  기록 '+books.reduce((s,b)=>s+b.notes.length,0)+'개'
+ $('shelf').innerHTML=Object.entries(modes).map(([k,v])=>'<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+v+'</button>').join('')
+ $('find').hidden=!books.length
+ const q=$('query').value.trim().toLowerCase()
+ let shown=books.filter(b=>!q||[b.title,b.author,...b.notes.flatMap(n=>[n.quote,n.thought])].some(s=>s?.toLowerCase().includes(q)))
+ if($('order').value==='recent')shown.sort((a,b)=>(b.notes[0]?.time||0)-(a.notes[0]?.time||0))
+ if($('order').value==='name')shown.sort((a,b)=>a.title.localeCompare(b.title,'ko'))
+ if($('order').value==='star')shown.sort((a,b)=>(sorted(b)[0]?.star||0)-(sorted(a)[0]?.star||0))
+ $('feed').className=shown.length?view:''
+ $('feed').innerHTML=shown.length?shown.map(b=>card(b)).join(''):books.length?'<div class="paper">검색 결과가 없어요.</div>':'<div class="paper" id="empty"><h2>첫 문장을 기다리는 중</h2><p class="sub">책에서 만난 문장과 그때 떠오른 생각을 모으는 곳이에요.</p></div>'
 }
-window.addEventListener('popstate',e=>{
- if(modal.open)modal.close()
- selectBook(e.state?.book||'')
-})
-$('feed').onclick=e=>{
+$('query').oninput=render;$('order').onchange=render
+$('shelf').onclick=e=>{if(e.target.dataset.view)choose(e.target.dataset.view)}
+function handle(e){
  const x=e.target.closest('[data-act]');if(!x)return
- const b=books.find(b=>'book-'+b.id===x.closest('section').id),n=b.notes.find(n=>'note-'+n.id===x.closest('article')?.id)
+ const s=x.closest('[data-book]'),b=books.find(b=>b.id===s.dataset.book),n=b.notes.find(n=>'note-'+n.id===x.closest('article')?.id)
  switch(x.dataset.act){
+ case 'open':return popup(b)
+ case 'toggle':{
+ const y=s.getBoundingClientRect().top
+ if(expanded.has(b.id))expanded.delete(b.id);else expanded.add(b.id)
+ s.outerHTML=card(b)
+ if(y<0&&!expanded.has(b.id))$('book-'+b.id).scrollIntoView({block:'start'})
+ return}
  case 'info':return info(b)
  case 'share':return share(n,b)
  case 'write':case 'edit':return auth(()=>write(b,n))
+ case 'star':return run(x,async()=>{
+ const data=await api('star',{id:b.id,noteId:n.id})
+ books=data.books;version=data.version;render()
+ if(view==='album'&&modal.open&&s.isConnected)popup(books.find(z=>z.id===b.id))
+ })
  case 'empty':if(confirm('기록이 없는 이 책을 삭제할까요?'))run(x,()=>change('empty',{id:b.id}))
  }
 }
+$('feed').onclick=content.onclick=handle
 async function change(action,params){
  const data=await api(action,params)
- books=data.books;version=data.version;filter='';modal.close();render()
+ books=data.books;version=data.version;$('query').value='';modal.close()
+ const b=books.find(b=>b.id===params.id)
+ if(b)expanded.add(b.id)
+ render()
  if(action==='add'){if(pin)write(books[0]);return}
- const id=action==='save'?'note-'+(params.noteId||books[0].notes[0].id):'book-'+params.id
+ if(b&&view==='album')popup(b)
+ const id=action==='save'?'note-'+(params.noteId||b.notes[0].id):'book-'+params.id
  history.replaceState(null,'',url()+($(id)?'#'+id:''))
- $(id)?.scrollIntoView({block:'start'});toast(action==='save'?'공개 노트에 저장했어요.':'삭제했어요.')
+ $(id)?.scrollIntoView({block:'start'});if(!modal.open)toast(action==='save'?'공개 노트에 저장했어요.':'삭제했어요.')
 }
 function add(){
  show('책 추가','<form id="search"><div class="row"><input required maxlength="120" aria-label="도서 검색" placeholder="책 제목, 저자 또는 ISBN"><button class="primary">검색</button></div><small>알라딘 국내도서 · 선택한 책이 공개됩니다.</small></form><div id="results"></div><details><summary>직접 입력하기</summary><form id="manual"><input aria-label="제목" maxlength="160" required placeholder="책 제목"><input aria-label="저자" maxlength="240" placeholder="저자 · 출판사"><button class="soft">책장에 추가</button></form></details>')
@@ -200,14 +257,19 @@ function write(b,n){
 function jump(){
  const id=location.hash.slice(1)
  if(!id.startsWith('note-'))return
- if(filter)selectBook('')
+ const b=books.find(b=>b.notes.some(n=>'note-'+n.id===id))
+ if(!b)return
+ $('query').value='';expanded.add(b.id);render()
+ if(view==='album')popup(b)
  $(id)?.scrollIntoView({block:'start'})
 }
 window.addEventListener('hashchange',jump)
 $('feed').addEventListener('animationend',e=>{if(e.target===$('feed'))$('feed').classList.remove('reveal')})
 async function load(){
  $('add').disabled=$('owner').disabled=true
- try{const data=await api('read');$('feed').classList.add('reveal');books=data.books;version=data.version;render();if(history.state?.book)selectBook(history.state.book);jump();$('add').disabled=$('owner').disabled=false}
+ try{const data=await api('read');$('feed').classList.add('reveal');books=data.books;version=data.version;defaultView=data.view||'article';view=defaultView
+ try{const saved=localStorage.getItem(pref);if(Object.keys(modes).includes(saved))view=saved}catch{}
+ render();jump();$('add').disabled=$('owner').disabled=false}
  catch{$('count').textContent='책장을 열지 못했어요.';$('feed').innerHTML='<button class="soft" id="retry">다시 시도</button>';$('retry').onclick=load}
 }
 load()
