@@ -251,13 +251,34 @@ const sans='"Pretendard Variable",Pretendard,"Noto Sans CJK KR",system-ui,sans-s
 function font(size,weight=500){ctx.font=weight+' '+size+'px '+sans}
 function wrap(text,width){
  const result=[]
- for(const line of text.split('\n')){
+ const measure=s=>ctx.measureText(s).width
+ for(const line of text.split(/\r?\n/)){
+  const rows=[]
   let s=''
-  for(const ch of graphemes?Array.from(graphemes.segment(line),g=>g.segment):line){
-   if(s&&ctx.measureText(s+ch).width>width){result.push(s);s=''}
-   s+=ch
+  for(const word of line.trim().split(/\s+/)){
+   const next=s?s+' '+word:word
+   if(measure(next)<=width){s=next;continue}
+   if(s)rows.push(s)
+   s=''
+   if(measure(word)<=width){s=word;continue}
+   for(const ch of graphemes?Array.from(graphemes.segment(word),g=>g.segment):word){
+    if(s&&measure(s+ch)>width){rows.push(s);s=''}
+    s+=ch
+   }
   }
-  result.push(s)
+  rows.push(s)
+  // Balance adjacent lines without breaking words or explicit paragraphs.
+  for(let pass=0;pass<3;pass++){
+   for(let i=rows.length-1;i>0;i--){
+    const prev=rows[i-1],last=rows[i],cut=prev.lastIndexOf(' ')
+    if(cut<1||measure(last)>width*.73)continue
+    const a=prev.slice(0,cut),b=prev.slice(cut+1)+' '+last
+    if(measure(b)<=width&&Math.abs(measure(a)-measure(b))<measure(prev)-measure(last)){
+     rows[i-1]=a;rows[i]=b
+    }
+   }
+  }
+  result.push(...rows)
  }
  return result
 }
@@ -286,8 +307,8 @@ async function prepare(old){
   function flush(){parts.push({lines,note,height});lines=[];height=0}
   for(const [kind,value] of [['quote',note.quote],['thought',note.thought]]){
    if(!value)continue
-   const q=kind==='quote',step=q?68:56
-   font(q?45:36,q?700:500,true)
+   const q=kind==='quote',step=q?81:68
+   font(q?56:46,q?700:500,true)
    const rows=wrap(value,854)
    let fresh=true
    for(const row of rows){
@@ -330,32 +351,39 @@ async function paint(){
  rect(0,0,1080,1350,classic?'#faf4e8':'#ffffff')
  if(classic){rect(0,0,18,1350,'#d9c7ac');rect(80,139,920,2,'#cbb99f')}
  else{rect(0,0,1080,12,'#3182f6');rect(80,138,920,2,'#e5ebf3')}
- font(41,700,true);text('끄적끄적',80,97,ink)
- font(26,600);text('정연호의 독서노트',790,94,accent,220)
+ font(48,700,true);text('끄적끄적',80,97,ink)
+ font(32,600);ctx.textAlign='right';text('정연호의 독서노트',1000,94,accent,360);ctx.textAlign='left'
  if(part.shelf){
   font(50,700,true);text('내가 읽은 책  '+books.length+'권',80,231,ink)
   part.shelf.forEach((v,i)=>{
    const x=80+i%3*316,y=282+Math.floor(i/3)*470
    book(v,imgs[i],x+32,y,222,320)
-   font(29,700);wrap(v.title,278).slice(0,2).forEach((s,j)=>text(s,x+4,y+370+j*40,ink,280))
+   font(34,700);wrap(v.title,278).slice(0,2).forEach((s,j)=>text(s,x+4,y+370+j*45,ink,280))
   })
  }else{
   book(b,imgs[0],80,179,138,199)
-  font(43,700,true);const title=wrap(b.title,724)
-  title.slice(0,2).forEach((s,i)=>text(s,258,243+i*55,ink,724))
-  font(26);text(b.author||'독서노트',258,352,muted,724)
+  font(56,700);let title=wrap(b.title,724)
+  let ts=56
+  while(title.length>2&&ts>38){ts-=2;font(ts,700);title=wrap(b.title,724)}
+  font(35,500);const meta=wrap(b.author||'독서노트',724)
+  const tc=Math.min(2,title.length),mc=Math.min(2,meta.length)
+  const gap=ts+8,top=278-(tc*gap+mc*44+10)/2
+  font(ts,700)
+  title.slice(0,2).forEach((s,i)=>text(s+(i===1&&title.length>2?'…':''),258,top+ts+i*gap,ink,724))
+  font(35,500)
+  meta.slice(0,2).forEach((s,i)=>text(s+(i===1&&meta.length>2?'…':''),258,top+tc*gap+45+i*44,muted,724))
   if(!classic)rect(64,425,952,792,'#f3f7fe',36)
   else rect(80,422,920,2,'#d8cbb8')
   const y=414+Math.min(260,(785-(part.height||0))*.43)
   for(const line of part.lines){
-   if(line.label){font(28,700);text(line.label,112,y+line.y,accent)}
-   else{font(line.q?45:36,line.q?700:500,true);text(line.row,112,y+line.y,ink,864)}
+   if(line.label){font(36,700);text(line.label,112,y+line.y,accent)}
+   else{font(line.q?56:46,line.q?700:500,true);text(line.row,112,y+line.y,ink,864)}
   }
-  if(!part.note){font(42,700,true);text('함께 읽고 싶은 책',112,757,accent);font(34,500,true);wrap(b.title,850).slice(0,5).forEach((s,i)=>text(s,112,843+i*58,ink))}
+  if(!part.note){font(50,700,true);text('함께 읽고 싶은 책',112,757,accent);font(42,500,true);wrap(b.title,850).slice(0,5).forEach((s,i)=>text(s,112,843+i*58,ink))}
  }
  rect(80,1243,920,2,classic?'#cbb99f':'#e5ebf3')
- font(25,500);text(part.note?new Date(part.note.time).toLocaleDateString('ko-KR')+(part.note.page?'   ·   p. '+part.note.page:''):'yeonhojung.vercel.app',80,1303,muted)
- font(25,600);ctx.textAlign='right';text(parts.length>1?String(cursor+1).padStart(2,'0')+' / '+parts.length:part.note?'yeonhojung.vercel.app':'끄적끄적',1000,1303,accent,440);ctx.textAlign='left'
+ font(30,500);text(part.note?new Date(part.note.time).toLocaleDateString('ko-KR')+(part.note.page?'   ·   p. '+part.note.page:''):'yeonhojung.vercel.app',80,1303,muted)
+ font(30,600);ctx.textAlign='right';text(parts.length>1?String(cursor+1).padStart(2,'0')+' / '+parts.length:part.note?'yeonhojung.vercel.app':'끄적끄적',1000,1303,accent,440);ctx.textAlign='left'
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
  if(rev!==revision)return
  if(!blob){$('loading').textContent='이미지를 만들지 못했어요.';return}
