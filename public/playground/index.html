@@ -1,8 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>나만의 독서노트, 끄적끄적 · 정연호</title>
-<meta name="description" content="정연호가 책에서 만난 문장과 그 옆에 적은 생각">
-<meta name="theme-color" content="#f2f4f6"><link rel="manifest" href="/playground/app.webmanifest">
+<!--page-meta-->
+<meta name="theme-color" content="#f2f4f6"><link rel="manifest" href="/books/app.webmanifest">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f4f6;color:#191f28;font:16px/1.55 "Pretendard Variable",system-ui,sans-serif;letter-spacing:-.035em;word-break:keep-all;overflow-wrap:anywhere}
@@ -74,11 +73,16 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 .choice input{width:18px;height:18px;margin:0;accent-color:#3182f6}
 #logout{width:100%;margin-top:12px}
 @media(prefers-reduced-motion:no-preference){article:not(.preview){animation:rise 150ms ease-out}}
+#share{justify-content:center;width:40px;height:40px;padding:0;border-radius:50%;background:#f2f4f6;color:#333d4b}
+#share svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#shareMenu{width:min(370px,100%);padding:22px}
+#shareMenu button{display:flex;align-items:center;justify-content:center;width:100%;gap:8px;min-height:46px;border-radius:14px;background:#f2f4f6;margin-top:10px;font-weight:600}
+#shareMenu #shareKakao{background:#fee500;color:#191919}
 </style></head>
-<body><main>
-<nav><a href="/"><img src="/portrait.webp" alt=""> 정연호의 프로필</a><button id="owner">⚙ 설정</button></nav>
+<body><!--loader--><main>
+<nav><a href="/"><img src="/portrait.webp" alt=""> 정연호의 프로필</a><div class="row"><button id="share" aria-label="독서노트 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button><button id="owner">⚙ 설정</button></div></nav>
 <header><div><div class="sub">나만의 독서노트,</div><h1>끄적끄적</h1></div><button class="primary" id="add" hidden>＋ 책 추가</button></header>
-<div class="tools"><span id="count">책장을 펼치는 중…</span><button id="shareAll">노트 공유 ↗</button></div>
+<div class="tools"><span id="count">책장을 펼치는 중…</span><button id="shareAll">서재 이미지 저장</button></div>
 <div id="shelf" role="group" aria-label="책장 보기 방식"></div><div class="row" id="find" hidden><input type="search" id="query" placeholder="책, 저자, 문장 검색" aria-label="독서 기록 검색"><select id="order" aria-label="책 정렬"><option value="recent">최근 기록순</option><option value="name">도서명순</option><option value="star">즐겨찾기순</option></select></div><div id="feed"></div>
 <footer><a href="/">← 프로필로 돌아가기</a></footer></main>
 <dialog id="modal"><div class="tools"><h2 id="heading"></h2><button id="close" aria-label="닫기">×</button></div><div id="content"></div><div id="error" role="alert"></div></dialog>
@@ -187,6 +191,7 @@ for(const mode of ['feedSize','storySize'])$(mode).onclick=()=>{
  paint()
 }
 $('sendLink').onclick=async()=>{
+ if(!shareBook){$('shareKakao').click();return}
  if(shareNote){
    if(!imageFile)return
    try{
@@ -300,7 +305,7 @@ function wrap(text,width){
 }
 function waiting(){
  $('loading').hidden=false;$('loading').textContent='이미지 준비 중…';preview.hidden=true;$('savePng').disabled=true;$('sendLink').disabled=!!shareNote
- $('sendLink').textContent=shareNote?'이미지 복사':'링크 공유'
+ $('sendLink').textContent=shareNote?'이미지 복사':shareBook?'링크 공유':'카카오톡 공유'
  box.classList.toggle('story',story)
  $('feedSize').setAttribute('aria-pressed',!story);$('storySize').setAttribute('aria-pressed',story)
  $('exportStatus').textContent='';$('pager').hidden=true
@@ -608,4 +613,5 @@ async function load(){
  catch{$('count').textContent='책장을 열지 못했어요.';$('feed').innerHTML='<button class="soft" id="retry">다시 시도</button>';$('retry').onclick=load}
 }
 load()
-</script></body></html>
+</script><dialog id="shareMenu" aria-label="프로필 공유"><b>프로필 공유</b>
+<button id="shareKakao"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#361d1c" d="M12 2C5.9 2 1 5.9 1 10.6c0 3 2 5.7 5.1 7.2l-1 3.6q-.1.7.6.4l4.6-2.8C17 19.8 23 15.7 23 10.6 23 5.9 18.1 2 12 2"/><text x="12" y="13" font-size="7" font-weight="900" text-anchor="middle" fill="white">TALK</text></svg>카카오톡으로 공유</button><button id="shareCopy">링크 복사</button><form method="dialog"><button>닫기</button></form></dialog><!--share-script--></body></html>

@@ -1,0 +1,28 @@
+<script>
+(()=>{
+ const page=__PAGE__,key='__PUBLIC_KAKAO_JS_KEY__'
+ const el=id=>document.getElementById(id),menu=el('shareMenu')
+ const label=page.name+' 공유'
+ menu.querySelector('b').textContent=label
+ menu.setAttribute('aria-label',label)
+ el('share').setAttribute('aria-label',label)
+ el('share').onclick=()=>menu.showModal()
+ el('shareCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(page.url);el('shareCopy').textContent='링크 복사 완료';setTimeout(()=>{el('shareCopy').textContent='링크 복사';menu.close()},650)}
+  catch{prompt('공유 링크',page.url)}
+ }
+ el('shareKakao').onclick=()=>{
+  const link={webUrl:page.url,mobileWebUrl:page.url}
+  try{
+   if(!window.Kakao?.isInitialized())throw Error()
+   Kakao.Share.sendDefault({objectType:'feed',content:{title:page.title,description:page.description,imageUrl:page.image,imageWidth:page.size,imageHeight:page.size,link},buttons:[{title:page.button,link}]})
+   menu.close()
+  }catch{alert('카카오톡 공유를 열 수 없어요. 링크 복사를 이용해 주세요.')}
+ }
+ if(!/^[a-f0-9]{32}$/i.test(key))return
+ const sdk=document.createElement('script')
+ sdk.src='https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js'
+ sdk.onload=()=>{if(window.Kakao&&!Kakao.isInitialized())Kakao.init(key)}
+ document.head.append(sdk)
+})()
+</script>

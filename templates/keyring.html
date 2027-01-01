@@ -1,0 +1,25 @@
+<style>
+#keyLoad{position:fixed;inset:0;display:grid;place-items:center;background:#fcf6ed;z-index:2147483646;pointer-events:none;transition:opacity .2s ease;animation:hideLoad .18s ease 2.5s forwards}
+#keyLoad.done{opacity:0}
+#keyLoad>div{position:relative;width:min(68vw,300px);aspect-ratio:1;background:url('/keyring.jpg') center/cover;mask-image:radial-gradient(ellipse 71% 52%,black 70%,transparent 100%)}
+#keyLoad span{position:absolute;inset:0;background:inherit;clip-path:inset(41.6% 55% 33.3% 21.7% round 3%);animation:pressKey 1.05s ease-in-out infinite}
+#keyLoad span:nth-child(2){clip-path:inset(41.6% 31.9% 33.3% 45.5% round 3%);animation-delay:.13s}
+#keyLoad span:last-child{clip-path:inset(41.6% 8.1% 33.3% 68.6% round 3%);animation-delay:.26s}
+@keyframes pressKey{0%,30%,100%{transform:none;filter:none}13%{transform:translateY(1.45%);filter:brightness(.87)}}
+@keyframes hideLoad{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#keyLoad span{animation:none}#keyLoad{display:none}}
+</style>
+<div id="keyLoad" aria-hidden="true"><div><span></span><span></span><span></span></div></div>
+<script>
+(()=>{
+ const layer=document.getElementById('keyLoad')
+ function finish(){layer.classList.add('done');setTimeout(()=>layer.remove(),220)}
+ const logo=new Image()
+ logo.src='/keyring.jpg'
+ const ready=()=>setTimeout(finish,500)
+ logo.decode().then(ready,finish)
+ setTimeout(finish,1450)
+ addEventListener('pointerdown',finish,{once:true})
+ addEventListener('pageshow',e=>{if(e.persisted)layer.remove()})
+})()
+</script>
