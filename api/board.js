@@ -90,13 +90,14 @@ export default async function handler(req,res){
             if(row.tries>=5){row.until=now+300000;row.tries=0}
           }
         }
-        if(adding||removing){
+        const legacy=rows.findIndex(x=>!x.id&&x.time===1798868822089&&x.title==='그렇게 브랜드가 된다')
+        if(legacy>=0)rows.splice(legacy,1)
+        if(adding||removing||legacy>=0){
           const tag=await validator(path,file?.blob.etag)
           await put(path,JSON.stringify(rows),{...write,contentType:'application/json',...(tag?{allowOverwrite:true,ifMatch:tag}:{})})
         }
         if(denied)return fail(403,'비밀번호가 일치하지 않아요.')
-        rows.push({title:'일의 감각',isbn:'9791193383193',demo:true,body:'일을 시작할 때 무엇부터 해야 할지 막막한 날이 있어요. 그럴 때 잠시 멈춰 ‘이 일을 왜 하는지’부터 생각해 보게 해준 책이에요.'})
-        const current=adding?1:Math.min(page,Math.ceil(rows.length/size))
+        const current=adding?1:Math.max(1,Math.min(page,Math.ceil(rows.length/size)))
         const offset=(current-1)*size
         const visible=rows.slice(offset,offset+size).map(({id,title,body,isbn,time,demo})=>({id,title,body,isbn,time,demo}))
         return res.json({rows:visible,total:rows.length,page:current})
