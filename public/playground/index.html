@@ -86,14 +86,56 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 #shareMenu{width:min(370px,100%);padding:22px}
 #shareMenu button{display:flex;align-items:center;justify-content:center;width:100%;gap:8px;min-height:46px;border-radius:14px;background:#f2f4f6;margin-top:10px;font-weight:600}
 #shareMenu #shareKakao{background:#fee500;color:#191919}
+
+#recActions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;justify-content:flex-end}
+#openRec{white-space:nowrap}
+#recs{width:min(90vw,580px);max-height:86dvh;margin:auto;border-radius:24px;padding:0;overflow:hidden}
+#recs[open]{display:flex;flex-direction:column}
+#recs:before{display:none}
+#recs>.tools{padding:12px 18px 4px;flex:none}
+#recHeading{font-size:20px}
+#leaveRec{font-size:15px;min-width:68px}
+#recScroll{overflow:auto;padding:0 18px 18px;overscroll-behavior:contain}
+#recScroll .sub{line-height:1.55;word-break:keep-all}
+#writeRec{margin:14px 0;width:100%}
+#recForm{margin:0 0 14px;grid-template-columns:minmax(0,1fr)}
+#recForm[hidden],#matches:empty{display:none}
+#recStatus{font-size:14px;color:#1b64da;line-height:1.6}
+#recSize{font:inherit;padding:8px;width:auto}
+.recRow{display:flex;gap:14px;align-items:flex-start;border-top:1px solid #edf0f3;padding:16px 0;overflow-wrap:anywhere;text-align:left;width:100%}
+.recRow strong{font-size:17px}
+.recRow p{margin-top:5px;font-size:14px;line-height:1.55;color:#4e5968;white-space:pre-line;word-break:keep-all}
+.recRow i{font:700 10px sans-serif;background:#e8f3ff;color:#1b64da;padding:4px 6px;border-radius:6px;vertical-align:middle}
+.recCover{flex:none;width:60px;height:88px;display:grid;place-items:center;background:#e8f3ff;border-radius:5px;overflow:hidden;color:#2468cf;font-weight:800;box-shadow:0 3px 8px #191f2812}
+.recCover img{width:100%;height:88px;object-fit:contain}
+#recPages{display:flex;justify-content:center;gap:1px}
+#recPages button{width:38px;min-height:40px;border-radius:10px}
+#recPages [aria-current]{background:#e8f3ff;color:#1b64da}
+#matches{max-height:190px;overflow:auto}
+#matches .recRow{padding:8px 0}
+#matches .recCover,#matches img{height:60px;width:42px}
 </style></head>
 <body><!--loader--><main>
 <nav><a href="/"><img src="/portrait.webp" alt=""> 정연호의 프로필</a><div class="row"><button id="share" aria-label="독서노트 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button><button id="owner">⚙ 설정</button></div></nav>
-<header><div><div class="sub">나만의 독서노트,</div><h1 aria-label="끄적끄적"><span>끄</span><span>적</span><span>끄</span><span>적</span><svg aria-hidden="true" viewBox="0 0 150 10" preserveAspectRatio="none"><path d="M3 7 Q56 -1 146 5" fill="none" stroke="#b7d8ff" stroke-width="4" stroke-linecap="round"/></svg></h1></div><button class="primary" id="add" hidden>＋ 책 추가</button></header>
+<header><div><div class="sub">나만의 독서노트,</div><h1 aria-label="끄적끄적"><span>끄</span><span>적</span><span>끄</span><span>적</span><svg aria-hidden="true" viewBox="0 0 150 10" preserveAspectRatio="none"><path d="M3 7 Q56 -1 146 5" fill="none" stroke="#b7d8ff" stroke-width="4" stroke-linecap="round"/></svg></h1></div><div id="recActions"><button id="openRec" class="soft">책 추천하기😉</button><button class="primary" id="add" hidden>＋ 책 추가</button></div></header>
 <div class="tools"><span id="count">책장을 펼치는 중…</span><button id="shareAll">서재 이미지 저장</button></div>
 <div id="shelf" role="group" aria-label="책장 보기 방식"></div><div class="row" id="find" hidden><input type="search" id="query" placeholder="책, 저자, 문장 검색" aria-label="독서 기록 검색"><select id="order" aria-label="책 정렬"><option value="recent">최근 기록순</option><option value="name">도서명순</option><option value="star">즐겨찾기순</option></select></div><div id="feed"></div>
 <footer><a href="/">← 프로필로 돌아가기</a></footer></main>
-<dialog id="modal"><div class="tools"><h2 id="heading"></h2><button id="close" aria-label="닫기">×</button></div><div id="content"></div><div id="error" role="alert"></div></dialog>
+<dialog id="recs" aria-labelledby="recHeading">
+<div class="tools"><h2 id="recHeading">책 추천하기😉</h2><button id="leaveRec" autofocus>나가기 ×</button></div>
+<div id="recScroll">
+<p class="sub">직접 읽고 좋았던 책을 연호님께 추천해 주세요.</p>
+<button id="writeRec" class="soft">＋ 추천 남기기</button>
+<form id="recForm" hidden>
+<label>책 제목<div class="row"><input id="recTitle" required maxlength="160" placeholder="제목 검색 또는 직접 입력"><button class="soft" id="recSearch" type="button">검색</button></div></label>
+<div id="matches"></div>
+<label>추천 이유 · 필수<textarea id="reason" required maxlength="400" rows="3" placeholder="어떤 점이 기억에 남았나요?"></textarea></label>
+<small>책 제목과 추천 이유는 익명으로 공개돼요.</small>
+<button class="primary" id="recSubmit">추천 등록하기</button></form>
+<div role="status" id="recStatus"></div>
+<div class="tools"><span id="recCount">최신순</span><select id="recSize" aria-label="한 페이지에 표시할 추천 수"><option value="10">10개씩</option><option value="30">30개씩</option><option value="50">50개씩</option></select></div>
+<div id="recList"></div><div id="recPages"></div>
+</div></dialog><dialog id="modal"><div class="tools"><h2 id="heading"></h2><button id="close" aria-label="닫기">×</button></div><div id="content"></div><div id="error" role="alert"></div></dialog>
 <dialog id="exportBox" aria-label="독서노트 공유">
 <div class="tools"><h2 id="scope">공유하기</h2><button id="dismiss" aria-label="공유 닫기">×</button></div>
 <div class="row" id="design"><button id="classic">Classic</button><button id="modern">Modern</button></div>
@@ -127,6 +169,90 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 const $=s=>document.getElementById(s),modal=$('modal'),content=$('content')
 let books=[],version='',pin='',filter='',timer,noticeTimer,session=0
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+{
+ const dialog=$('recs'), form=$('recForm'), title=$('recTitle'), msg=$('recStatus'), matches=$('matches'), size=$('recSize')
+ let isbn='', epoch=0, lookup=0
+ async function request(action,fields={}){
+   const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(18000),body:JSON.stringify({room:'recommendations',key:crypto.randomUUID(),action,size:Number(size.value),...fields})})
+   const data=await r.json()
+   if(!r.ok)throw Error(data.error)
+   return data
+ }
+ function row(b,select){
+   const el=document.createElement(select?'button':'div')
+   el.className='recRow'
+   if(select){el.type='button';el.onclick=()=>{title.value=b.title;isbn=b.isbn;matches.replaceChildren();$('reason').focus()}}
+   el.innerHTML='<span class="recCover">책</span><div><strong>'+esc(b.title)+'</strong> '+(b.demo?'<i>DEMO</i>':'')+'<p>'+esc(select?b.author:b.body)+'</p></div>'
+   if(b.isbn){
+     const img=new Image()
+     img.alt='';img.loading='lazy';img.onerror=()=>img.replaceWith('책')
+     img.src='https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/'+b.isbn+'.jpg'
+     el.firstChild.replaceChildren(img)
+   }
+   return el
+ }
+ function display(data,page){
+   $('recList').replaceChildren(...data.rows.map(b=>row(b,false)))
+   $('recCount').textContent='최신순 · '+data.total+'건'
+   const pages=$('recPages'),last=Math.ceil(data.total/Number(size.value)),first=Math.floor((page-1)/5)*5+1
+   pages.replaceChildren()
+   function link(n,label=n){
+     const btn=document.createElement('button')
+     btn.textContent=label;btn.setAttribute('aria-label',n+'페이지')
+     if(n===page)btn.setAttribute('aria-current','page')
+     btn.onclick=()=>read(n);pages.append(btn)
+   }
+   if(first>1)link(first-1,'‹')
+   if(last>1)for(let n=first;n<=Math.min(first+4,last);n++)link(n)
+   if(first+4<last)link(first+5,'›')
+   $('recScroll').scrollTop=0
+ }
+ async function read(page=1){
+   const id=++epoch
+   msg.textContent='불러오는 중…'
+   try{const data=await request('read',{page});if(id===epoch){display(data,page);msg.textContent=''}}
+   catch{if(id===epoch)msg.textContent='추천 목록을 불러오지 못했어요.'}
+ }
+ $('openRec').onclick=()=>{dialog.showModal();if(!size.disabled)read()}
+ $('leaveRec').onclick=()=>dialog.close()
+ dialog.onclick=e=>{
+   const r=dialog.getBoundingClientRect()
+   if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
+ }
+ size.onchange=()=>read()
+ function toggle(open){
+   form.hidden=!open;$('writeRec').textContent=open?'작성 접기':'＋ 추천 남기기'
+   if(open)title.focus()
+ }
+ $('writeRec').onclick=()=>toggle(form.hidden)
+ title.oninput=()=>{isbn='';lookup++;matches.replaceChildren()}
+ title.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('recSearch').click()}}
+ $('recSearch').onclick=async()=>{
+   if(!title.value.trim()){title.focus();return}
+   const id=++lookup
+   matches.textContent='교보문고 검색 중…'
+   try{
+     const {results}=await request('search',{title:title.value})
+     if(id!==lookup)return
+     matches.replaceChildren(...results.map(b=>row(b,true)))
+     if(!results.length)matches.textContent='검색 결과가 없어요. 직접 입력해 주세요.'
+   }catch{if(id===lookup)matches.textContent='검색이 지연돼요. 직접 입력할 수 있어요.'}
+ }
+ form.onsubmit=async e=>{
+   e.preventDefault()
+   const body=$('reason').value.trim()
+   if(size.disabled)return
+   if(!title.value.trim()||!body){msg.textContent='책 제목과 추천 이유를 입력해 주세요.';return}
+   ++epoch;++lookup
+   size.disabled=true;for(const el of form.elements)el.disabled=true
+   msg.textContent='등록 중…'
+   try{
+     const data=await request('recommend',{title:title.value.trim(),body,isbn})
+     form.reset();isbn='';matches.replaceChildren();toggle(false);display(data,1);msg.textContent='추천해 주셔서 고마워요!'
+   }catch(err){msg.textContent=err.name==='Error'?err.message:'등록을 확인하지 못했어요.'}
+   finally{size.disabled=false;for(const el of form.elements)el.disabled=false}
+ }
+}
 function toast(s){$('toast').textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('toast').textContent='',2500)}
 function show(title,html){
  $('heading').textContent=title;content.innerHTML=html;$('error').textContent=''
