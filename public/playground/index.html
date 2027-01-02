@@ -32,7 +32,15 @@ form .row button{flex:none}#results button{width:100%;padding:12px 0;border-bott
 #toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);border-radius:22px;background:#333d4b;color:white;padding:12px 20px;z-index:5;width:max-content;max-width:90%}#toast:empty,[hidden]{display:none!important}footer{text-align:center;padding:12px}summary{cursor:pointer;padding:14px 0}
 @media(max-width:420px){.cover{width:78px}.book{gap:14px}h3{font-size:18px}.meta small{font-size:13px}.soft{padding:8px 11px}}
 body{background:#f2f4f6;-webkit-tap-highlight-color:transparent}
-header{margin:12px 0 30px;position:relative}header:before{content:'';position:absolute;inset:-200px 0 -16px;background:white;box-shadow:0 0 0 100vmax white;clip-path:inset(0 -100vmax);z-index:-1}h1{font-size:34px;letter-spacing:-.05em}.sub{font-weight:600;color:#4e5968}
+header{margin:12px 0 30px;position:relative}header:before{content:'';position:absolute;inset:-200px 0 -16px;background:white;box-shadow:0 0 0 100vmax white;clip-path:inset(0 -100vmax);z-index:-1}header{flex-wrap:wrap;margin:16px 0 34px}
+header h1{margin-top:10px;padding-bottom:6px;font-size:clamp(36px,5vw,40px);letter-spacing:-.055em;white-space:nowrap;font-weight:850}
+header h1 span:nth-child(1){color:#2468cf}
+header h1 span:nth-child(2){color:#008579}
+header h1 span:nth-child(3){color:#ca590f}
+header h1 span:nth-child(4){color:#8051cb}
+header h1 svg{position:absolute;bottom:0;left:0;width:103%;height:9px;pointer-events:none}
+header #add{margin-left:auto;white-space:nowrap}
+@media(forced-colors:active){header h1 svg{display:none}}.sub{font-weight:600;color:#4e5968}
 .primary{background:#3182f6;font-size:15px;font-weight:700}.pill:not(.active){background:#fff;color:#4e5968}
 #shelf{overscroll-behavior-x:contain}#count{font-weight:600}
 #feed>section{content-visibility:auto;contain-intrinsic-size:auto 420px}
@@ -81,7 +89,7 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 </style></head>
 <body><!--loader--><main>
 <nav><a href="/"><img src="/portrait.webp" alt=""> 정연호의 프로필</a><div class="row"><button id="share" aria-label="독서노트 공유"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button><button id="owner">⚙ 설정</button></div></nav>
-<header><div><div class="sub">나만의 독서노트,</div><h1>끄적끄적</h1></div><button class="primary" id="add" hidden>＋ 책 추가</button></header>
+<header><div><div class="sub">나만의 독서노트,</div><h1 aria-label="끄적끄적"><span>끄</span><span>적</span><span>끄</span><span>적</span><svg aria-hidden="true" viewBox="0 0 150 10" preserveAspectRatio="none"><path d="M3 7 Q56 -1 146 5" fill="none" stroke="#b7d8ff" stroke-width="4" stroke-linecap="round"/></svg></h1></div><button class="primary" id="add" hidden>＋ 책 추가</button></header>
 <div class="tools"><span id="count">책장을 펼치는 중…</span><button id="shareAll">서재 이미지 저장</button></div>
 <div id="shelf" role="group" aria-label="책장 보기 방식"></div><div class="row" id="find" hidden><input type="search" id="query" placeholder="책, 저자, 문장 검색" aria-label="독서 기록 검색"><select id="order" aria-label="책 정렬"><option value="recent">최근 기록순</option><option value="name">도서명순</option><option value="star">즐겨찾기순</option></select></div><div id="feed"></div>
 <footer><a href="/">← 프로필로 돌아가기</a></footer></main>
