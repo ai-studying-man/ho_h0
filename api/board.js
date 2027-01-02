@@ -90,9 +90,7 @@ export default async function handler(req,res){
             if(row.tries>=5){row.until=now+300000;row.tries=0}
           }
         }
-        const legacy=rows.findIndex(x=>!x.id&&x.time===1798868822089&&x.title==='그렇게 브랜드가 된다')
-        if(legacy>=0)rows.splice(legacy,1)
-        if(adding||removing||legacy>=0){
+        if(adding||removing){
           const tag=await validator(path,file?.blob.etag)
           await put(path,JSON.stringify(rows),{...write,contentType:'application/json',...(tag?{allowOverwrite:true,ifMatch:tag}:{})})
         }
