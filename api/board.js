@@ -15,7 +15,7 @@ export default async function handler(req,res){
   const clean=v=>!/씨발|시발놈|개새끼|병신새끼|닥쳐|죽어라|미친놈|미친년|좆같|지랄하/.test(v.normalize('NFKC').replace(/[\s\p{P}\p{Cf}]/gu,''))
   const now=Date.now()
   if(chat)return fail(410,'공개 채팅이 종료되었습니다.')
-  if(room==='inbox'||room==='notes'){
+  if(room==='inbox'||room==='notes'||room==='recommendations'){
     const access={access:'private',useCache:false}
     const write={access:'private',addRandomSuffix:false,allowOverwrite:false}
     const digest=v=>createHash('sha256').update(v).digest('hex')
@@ -37,6 +37,48 @@ export default async function handler(req,res){
       async function library(forWrite=false){
         const file=await get(fileName,access)
         return {books:file?await new Response(file.stream).json():[],version:(forWrite?await validator(fileName,file?.blob.etag):tag(file?.blob.etag))||''}
+      }
+      async function searchBooks(){
+          const url='https://search.kyobobook.co.kr/search?keyword='+encodeURIComponent(title.trim())
+          const r=await fetch(url,{signal:AbortSignal.timeout(12000)})
+          if(!r.ok)return fail(502,'교보문고 검색이 지연됩니다. 직접 입력할 수 있어요.')
+          const html=await r.text()
+          const plain=s=>s.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim()
+          const results=[]
+          for(const row of html.split(/<input[^>]*class="result_checkbox[^"]*"/i).slice(1)){
+            const attr=k=>row.split('>')[0].match(new RegExp('data-'+k+'="([^"]*)"'))?.[1]||''
+            const item=attr('pid'),isbn=attr('bid'),name=plain(attr('name'))
+            if(!/^S\d{12}$/.test(item)||!/^\d{13}$/.test(isbn)||!name||!['KOR','ENG','POD'].includes(attr('code'))||results.some(x=>x.isbn===isbn))continue
+            const by=plain(row.match(/class="author rep"[^>]*>([^<]*)/i)?.[1]||'')
+            const pub=row.split('class="prod_publish"')[1]?.slice(0,1800)||''
+            const publisher=plain(pub.match(/<a [^>]*>([^<]+)/i)?.[1]||'')
+            const date=plain(pub.match(/class="date">([^<]+)/)?.[1]||'')
+            results.push({item,isbn,title:name.slice(0,160),author:[by,publisher,date].filter(Boolean).join(' · ').slice(0,240),cover:'https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/'+isbn+'.jpg'})
+            if(results.length===10)break
+          }
+          return res.json({results})
+        }
+
+      if(room==='recommendations'){
+        if(action==='search'&&line(title,120))return await searchBooks()
+        const path='reading/recommendations-v1.json'
+        const {isbn='',page=1,size=10}=req.body
+        if(!['read','recommend'].includes(action)||![10,30,50].includes(size)||!Number.isSafeInteger(page)||page<1)return fail(400,'요청을 확인해 주세요.')
+        const adding=action==='recommend'
+        if(adding&&(!line(title,160)||typeof body!=='string'||!body.trim()||body.length>400||!clean(body)||!clean(title)||typeof isbn!=='string'||!/^([0-9]{13})?$/.test(isbn)))return fail(400,'책 제목과 추천 이유를 확인해 주세요.')
+        const file=await get(path,access)
+        const rows=file?await new Response(file.stream).json():[]
+        if(adding){
+          const recent=rows.filter(x=>x.time>now-60000)
+          if(recent.some(x=>x.title===title.trim()&&x.body===body.trim()))return fail(409,'이미 등록한 추천이에요.')
+          if(recent.length>=20)return fail(429,'잠시 후 다시 추천해 주세요.')
+          rows.unshift({title:title.trim(),body:body.trim(),isbn,time:now})
+          const tag=await validator(path,file?.blob.etag)
+          await put(path,JSON.stringify(rows),{...write,contentType:'application/json',...(tag?{allowOverwrite:true,ifMatch:tag}:{})})
+        }
+        rows.push({title:'일의 감각',isbn:'9791193383193',demo:true,body:'일을 시작할 때 무엇부터 해야 할지 막막한 날이 있어요. 그럴 때 잠시 멈춰 ‘이 일을 왜 하는지’부터 생각해 보게 해준 책이에요.'})
+        const offset=adding?0:(page-1)*size
+        return res.json({rows:rows.slice(offset,offset+size),total:rows.length})
       }
       if(notes&&action==='read'){
         const [state,settings]=await Promise.all([library(),get('reading/view.json',access)])
@@ -78,26 +120,7 @@ export default async function handler(req,res){
         }
         if(action==='unlock')return res.json({ok:true})
         const {author='',cover='',item='',isbn='',quote='',thought='',page='',noteId,version}=req.body
-        if(action==='search'&&line(title,120)){
-          const url='https://search.kyobobook.co.kr/search?keyword='+encodeURIComponent(title.trim())
-          const r=await fetch(url,{signal:AbortSignal.timeout(12000)})
-          if(!r.ok)return fail(502,'교보문고 검색이 지연됩니다. 직접 입력할 수 있어요.')
-          const html=await r.text()
-          const plain=s=>s.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim()
-          const results=[]
-          for(const row of html.split(/<input[^>]*class="result_checkbox[^"]*"/i).slice(1)){
-            const attr=k=>row.split('>')[0].match(new RegExp('data-'+k+'="([^"]*)"'))?.[1]||''
-            const item=attr('pid'),isbn=attr('bid'),name=plain(attr('name'))
-            if(!/^S\d{12}$/.test(item)||!/^\d{13}$/.test(isbn)||!name||!['KOR','ENG','POD'].includes(attr('code'))||results.some(x=>x.isbn===isbn))continue
-            const by=plain(row.match(/class="author rep"[^>]*>([^<]*)/i)?.[1]||'')
-            const pub=row.split('class="prod_publish"')[1]?.slice(0,1800)||''
-            const publisher=plain(pub.match(/<a [^>]*>([^<]+)/i)?.[1]||'')
-            const date=plain(pub.match(/class="date">([^<]+)/)?.[1]||'')
-            results.push({item,isbn,title:name.slice(0,160),author:[by,publisher,date].filter(Boolean).join(' · ').slice(0,240),cover:'https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/'+isbn+'.jpg'})
-            if(results.length===10)break
-          }
-          return res.json({results})
-        }
+        if(action==='search'&&line(title,120))return await searchBooks()
         stage='read'
         const state=await library(true),books=state.books
         const requestId=req.body.requestId
@@ -167,6 +190,7 @@ export default async function handler(req,res){
     }catch(e){
       console.error('board',stage,e.name)
       if(notes&&(/ETag mismatch|Version changed|Precondition failed/i.test(e.message||'')))return fail(409,'저장 중 책장 버전이 바뀌었어요. 새로고침 후 임시저장 글을 불러와 주세요.')
+      if(room==='recommendations')return fail(503,'잠시 후 다시 시도해 주세요.')
       if(notes)return fail(503,action==='search'?'교보문고 검색이 지연되고 있어요.':action==='save'?'저장 여부를 확인하지 못했어요. 잠시 후 다시 저장해 주세요.':stage==='write'?'변경 사항을 저장하지 못했어요. 다시 시도해 주세요.':'독서노트에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.')
       return fail(503,'메시지함 연결을 확인해 주세요.')
     }
