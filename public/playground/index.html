@@ -87,6 +87,11 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 #shareMenu button{display:flex;align-items:center;justify-content:center;width:100%;gap:8px;min-height:46px;border-radius:14px;background:#f2f4f6;margin-top:10px;font-weight:600}
 #shareMenu #shareKakao{background:#fee500;color:#191919}
 
+#removeRec{width:min(90vw,380px);margin:auto;border-radius:22px;overflow-wrap:anywhere}
+#removeRec:before{display:none}
+#removeForm .row button{flex:1}
+#confirmRemove{background:#d32f42}
+.recRow .removeButton{font-size:13px;color:#606c80;min-height:38px;min-width:44px;text-align:left}
 #recActions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;justify-content:flex-end}
 #openRec{white-space:nowrap}
 #recs{width:min(90vw,580px);max-height:86dvh;margin:auto;border-radius:24px;padding:0;overflow:hidden}
@@ -121,6 +126,11 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 <div class="tools"><span id="count">책장을 펼치는 중…</span><button id="shareAll">서재 이미지 저장</button></div>
 <div id="shelf" role="group" aria-label="책장 보기 방식"></div><div class="row" id="find" hidden><input type="search" id="query" placeholder="책, 저자, 문장 검색" aria-label="독서 기록 검색"><select id="order" aria-label="책 정렬"><option value="recent">최근 기록순</option><option value="name">도서명순</option><option value="star">즐겨찾기순</option></select></div><div id="feed"></div>
 <footer><a href="/">← 프로필로 돌아가기</a></footer></main>
+<dialog id="removeRec" aria-labelledby="removeHeading">
+<h2 id="removeHeading">추천을 삭제할까요?</h2>
+<form id="removeForm"><strong id="removeTitle"></strong><label>등록할 때 설정한 비밀번호<input id="removePin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password" placeholder="숫자 4자리" autofocus></label>
+<div id="removeError" class="danger" role="alert"></div>
+<div class="row"><button type="button" class="soft" id="cancelRemove">취소</button><button class="primary" id="confirmRemove">삭제하기</button></div></form></dialog>
 <dialog id="recs" aria-labelledby="recHeading">
 <div class="tools"><h2 id="recHeading">책 추천하기😉</h2><button id="leaveRec" autofocus>나가기 ×</button></div>
 <div id="recScroll">
@@ -130,7 +140,8 @@ dialog{padding:20px 24px 26px}dialog .tools h2{color:#191f28}dialog form .primar
 <label>책 제목<div class="row"><input id="recTitle" required maxlength="160" placeholder="제목 검색 또는 직접 입력"><button class="soft" id="recSearch" type="button">검색</button></div></label>
 <div id="matches"></div>
 <label>추천 이유 · 필수<textarea id="reason" required maxlength="400" rows="3" placeholder="어떤 점이 기억에 남았나요?"></textarea></label>
-<small>책 제목과 추천 이유는 익명으로 공개돼요.</small>
+<label>삭제 비밀번호 · 필수<input id="recPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password" placeholder="숫자 4자리"></label>
+<small>추천을 삭제할 때 필요해요. 책 제목과 추천 이유는 익명으로 공개돼요.</small>
 <button class="primary" id="recSubmit">추천 등록하기</button></form>
 <div role="status" id="recStatus"></div>
 <div class="tools"><span id="recCount">최신순</span><select id="recSize" aria-label="한 페이지에 표시할 추천 수"><option value="10">10개씩</option><option value="30">30개씩</option><option value="50">50개씩</option></select></div>
@@ -189,9 +200,46 @@ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
      img.src='https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/'+b.isbn+'.jpg'
      el.firstChild.replaceChildren(img)
    }
+   if(!select&&b.id){
+     const btn=document.createElement('button')
+     btn.className='removeButton';btn.textContent='삭제'
+     btn.setAttribute('aria-label',b.title+' 추천 삭제')
+     btn.onclick=()=>{
+       if(size.disabled)return
+       target=b.id
+       $('removeTitle').textContent=b.title
+       $('removeError').textContent=''
+       removal.showModal()
+     }
+     el.lastElementChild.append(btn)
+   }
    return el
  }
+ let target,current=1
+ const removal=$('removeRec'),secret=$('removePin')
+ $('cancelRemove').onclick=()=>removal.close()
+ removal.onclose=()=>{secret.value=''}
+ dialog.onclose=()=>{$('recPin').value=''}
+ $('removeForm').onsubmit=async e=>{
+   e.preventDefault()
+   if(size.disabled)return
+   ++epoch
+   size.disabled=$('confirmRemove').disabled=$('cancelRemove').disabled=true
+   removal.oncancel=e=>e.preventDefault()
+   $('removeError').textContent=''
+   try{
+     const data=await request('removeRecommendation',{id:target,pin:secret.value,page:current})
+     removal.close();display(data,data.page);msg.textContent='추천을 삭제했어요.'
+   }catch(err){
+     $('removeError').textContent=err.name==='Error'?err.message:'삭제를 확인하지 못했어요.'
+     secret.value='';secret.focus()
+   }finally{
+     size.disabled=$('confirmRemove').disabled=$('cancelRemove').disabled=false
+     removal.oncancel=null
+   }
+ }
  function display(data,page){
+   current=data.page||page
    $('recList').replaceChildren(...data.rows.map(b=>row(b,false)))
    $('recCount').textContent='최신순 · '+data.total+'건'
    const pages=$('recPages'),last=Math.ceil(data.total/Number(size.value)),first=Math.floor((page-1)/5)*5+1
@@ -247,7 +295,7 @@ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
    size.disabled=true;for(const el of form.elements)el.disabled=true
    msg.textContent='등록 중…'
    try{
-     const data=await request('recommend',{title:title.value.trim(),body,isbn})
+     const data=await request('recommend',{title:title.value.trim(),body,isbn,pin:$('recPin').value})
      form.reset();isbn='';matches.replaceChildren();toggle(false);display(data,1);msg.textContent='추천해 주셔서 고마워요!'
    }catch(err){msg.textContent=err.name==='Error'?err.message:'등록을 확인하지 못했어요.'}
    finally{size.disabled=false;for(const el of form.elements)el.disabled=false}
