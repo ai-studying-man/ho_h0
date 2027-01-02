@@ -63,8 +63,10 @@ export default async function handler(req,res){
         if(action==='search'&&line(title,120))return await searchBooks()
         const path='reading/recommendations-v1.json'
         const {isbn='',page=1,size=10}=req.body
-        if(!['read','recommend'].includes(action)||![10,30,50].includes(size)||!Number.isSafeInteger(page)||page<1)return fail(400,'요청을 확인해 주세요.')
+        if(!['read','recommend','removeRecommendation'].includes(action)||![10,30,50].includes(size)||!Number.isSafeInteger(page)||page<1)return fail(400,'요청을 확인해 주세요.')
         const adding=action==='recommend'
+        const removing=action==='removeRecommendation'
+        if((adding||removing)&&!validPin)return fail(400,'비밀번호는 숫자 4자리로 입력해 주세요.')
         if(adding&&(!line(title,160)||typeof body!=='string'||!body.trim()||body.length>400||!clean(body)||!clean(title)||typeof isbn!=='string'||!/^([0-9]{13})?$/.test(isbn)))return fail(400,'책 제목과 추천 이유를 확인해 주세요.')
         const file=await get(path,access)
         const rows=file?await new Response(file.stream).json():[]
@@ -72,13 +74,32 @@ export default async function handler(req,res){
           const recent=rows.filter(x=>x.time>now-60000)
           if(recent.some(x=>x.title===title.trim()&&x.body===body.trim()))return fail(409,'이미 등록한 추천이에요.')
           if(recent.length>=20)return fail(429,'잠시 후 다시 추천해 주세요.')
-          rows.unshift({title:title.trim(),body:body.trim(),isbn,time:now})
+          const salt=randomBytes(24).toString('hex')
+          rows.unshift({id:randomUUID(),title:title.trim(),body:body.trim(),isbn,time:now,salt,hash:scryptSync(pin,salt,32).toString('hex')})
+        }
+        let denied=false
+        if(removing){
+          const index=rows.findIndex(x=>x.id&&x.id===id&&x.hash&&x.salt)
+          if(index<0)return fail(404,'삭제할 수 없는 추천이에요.')
+          const row=rows[index]
+          if(row.until>now)return fail(429,'잠시 후 다시 시도해 주세요.')
+          if(timingSafeEqual(scryptSync(pin,row.salt,32),Buffer.from(row.hash,'hex')))rows.splice(index,1)
+          else{
+            denied=true
+            row.tries=(row.tries||0)+1
+            if(row.tries>=5){row.until=now+300000;row.tries=0}
+          }
+        }
+        if(adding||removing){
           const tag=await validator(path,file?.blob.etag)
           await put(path,JSON.stringify(rows),{...write,contentType:'application/json',...(tag?{allowOverwrite:true,ifMatch:tag}:{})})
         }
+        if(denied)return fail(403,'비밀번호가 일치하지 않아요.')
         rows.push({title:'일의 감각',isbn:'9791193383193',demo:true,body:'일을 시작할 때 무엇부터 해야 할지 막막한 날이 있어요. 그럴 때 잠시 멈춰 ‘이 일을 왜 하는지’부터 생각해 보게 해준 책이에요.'})
-        const offset=adding?0:(page-1)*size
-        return res.json({rows:rows.slice(offset,offset+size),total:rows.length})
+        const current=adding?1:Math.min(page,Math.ceil(rows.length/size))
+        const offset=(current-1)*size
+        const visible=rows.slice(offset,offset+size).map(({id,title,body,isbn,time,demo})=>({id,title,body,isbn,time,demo}))
+        return res.json({rows:visible,total:rows.length,page:current})
       }
       if(notes&&action==='read'){
         const [state,settings]=await Promise.all([library(),get('reading/view.json',access)])
